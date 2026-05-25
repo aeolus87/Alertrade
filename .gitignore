@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*.local
+*.log
+.turbo
+dist
+node_modules
+node_modules*
+coverage
+playwright-report
+test-results
+*.tsbuildinfo

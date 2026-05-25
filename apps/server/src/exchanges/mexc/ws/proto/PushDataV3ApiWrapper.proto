@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+import "PublicSpotKlineV3Api.proto";
+
+option optimize_for = SPEED;
+
+message PushDataV3ApiWrapper {
+  string channel = 1;
+  oneof body {
+    PublicSpotKlineV3Api publicSpotKline = 308;
+  }
+  optional string symbol = 3;
+  optional int64 sendTime = 6;
+}

@@ -74,6 +74,15 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
   - Dead, with no OOS or sealed run.
 - **Lesson across AT-01…04 and BASE-3:** every positive result rides the 2020–21 altcoin season. One season in the data cannot separate an edge from a lucky regime.
 - **Leaderboard:** it now shows the full in-sample validation verdict and its failed gates next to Stage 1.
+- **External research** (`sources/external-bots-and-literature.md`) on existing bots and the literature:
+  - LLM bots: no edge, and they cannot be backtested.
+  - Grid/DCA: no independent evidence.
+  - Funding carry: about 7% p.a. in 2019–24, but 3–5% in 2026.
+  - **Time-series momentum has the strongest evidence**, and cross-sectional momentum is weak.
+- **AT-05** (weekly time-series momentum, own 28-day return > 0, top-30, 10 slots): **PASS in-sample, every gate** (R-0029; 412 trades, +0.721R, PF 3.23; top score +0.39R). **OOS FAIL on the decay ratio** (R-0030): +0.181R over 140 trades, PF 1.50, both years positive, altcoins positive.
+  - That is 25% of IS (the gate needs 50%), and the CI includes zero.
+  - Dead under the protocol, with no sealed run. It is still the first OOS-positive strategy.
+  - Real drawdowns were 24.5% / 31.1% at 1% risk, far above the Monte Carlo p95 of 10.2%, because positions are correlated.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

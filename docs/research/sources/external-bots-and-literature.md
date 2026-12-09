@@ -52,7 +52,7 @@ Only self-published backtests and short paper-trading claims were found. Communi
 
 | Design | Evidence | Testable now? | Decision |
 | --- | --- | --- | --- |
-| Time-series momentum | strongest directional evidence (peer-reviewed) | yes, on `binance-top30-pit` daily | **test as AT-05** |
+| Time-series momentum | strongest directional evidence (peer-reviewed) | yes, on `binance-top30-pit` daily | **tested as AT-05:** IS pass; OOS +0.18R (positive, but 25% of IS, so FAIL) |
 | Funding-rate carry | best-documented, but about 3–5% in 2026 | needs funding-rate data and a new simulator | next, if approved (new data download) |
 | Cross-sectional momentum | weak | done (AT-04) | dead (neighbourhood; lottery) |
 | Grid / DCA | none independent | needs engine work | not a priority |

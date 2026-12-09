@@ -461,3 +461,40 @@ Each step must pass for the next to run. Any fail ends AT-05, with no tuned AT-0
   - The top-3 share and the per-year table will be reported whatever the verdict.
 - **Gross returns in papers are not net returns.** The published returns are gross, before costs. Weekly turnover on 30 coins costs real money, and the run includes our standard costs.
 - **Correlated holdings.** Holdings are correlated crypto coins, so the trade count overstates independent evidence.
+
+### Result: in-sample PASS (R-0029), out-of-sample FAIL on the decay ratio (R-0030). Dead under the protocol, but the closest yet.
+
+**In-sample, 2019–2023: PASS, every gate.**
+
+- 412 trades, +0.721R per trade (95% CI +0.39 to +1.11), PF 3.23.
+- All 6 neighbours keep ≥ 70%. Costs ×2 → +0.703R. Placebo rank 100. Cross-feed pass.
+- This is the highest leaderboard score so far (CI low end +0.39R).
+- **Shape:** it is less of a lottery than AT-04, but still leans on 2021.
+  - The best trade (BTC, 2020-10 → 2021-03, +43.7R) made 15% of net R, the top 3 made 31%, and the top 10 made 65%.
+  - Without the top 10 it still makes +0.259R per trade. The median trade is −0.19R.
+
+| Year (by exit) | Trades | Net R |
+| --- | --- | --- |
+| 2019 | 84 | +32.2R |
+| 2020 | 66 | +36.4R |
+| 2021 | 77 | +162.6R |
+| 2022 | 96 | −24.6R |
+| 2023 | 79 | +25.4R |
+
+**Out-of-sample, 2024-01 → 2025-06, run once: FAIL.**
+
+- 140 trades, **+0.181R** per trade, PF 1.50.
+- **Both OOS years were positive:** 2024 made +16.8R and 2025 H1 made +8.4R.
+- **Altcoins were positive too:** +23.6R over 129 trades, where AT-01B lost on altcoins.
+- **Why it fails:** that is 25% of the in-sample expectancy, and the gate needs ≥ 50%. The OOS 95% CI (−0.08 to +0.52) also includes zero.
+
+Under the plan, the sealed holdout was **not** run, and there is no AT-05B.
+
+**What it means (descriptive):**
+
+- **Real but much smaller.** This is the first strategy whose out-of-sample result is positive net of costs. The decay from +0.72R to +0.18R says most of the in-sample edge was the 2020–21 season. What is left is small and not statistically distinguishable from zero on 140 trades.
+- **The actual drawdowns were 24.5% (IS) and 31.1% (OOS) of equity at 1% risk.** The Monte Carlo gate's p95 of 10.2% understates this, because it reshuffles trades as if they were independent. Here up to 10 correlated positions fall together.
+  - This is a known limit of the Monte Carlo gate, and it should be read beside the real equity curve. Anyone trading this should expect drawdowns near 30%.
+- **The literature was partly right.** Time-series momentum beat our breakout and relative-strength designs out of sample, as the studies predict. It is still far from the gross returns they report.
+
+**Forward paper:** AT-05 is the best candidate for a tracking paper bot, clearly marked as having failed the OOS ratio gate. It would be tracking only, not a validation claim. Starting the bot needs the user's go-ahead.

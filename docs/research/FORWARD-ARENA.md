@@ -85,7 +85,7 @@ pnpm backtest arena            # prints the table and writes docs/research/ARENA
 pnpm backtest bot status       # per-bot detail
 ```
 
-The bots are detached `nohup` processes with logs in `data/paper-logs/`. They stop on reboot; restart each with `pnpm backtest bot start --id <id>`, which resumes from its stored state, catching up any missed bars.
+The bots are detached processes with logs in `data/paper-logs/`. They stop when the computer shuts down. After turning it back on, run `pnpm paper:resume`: it restarts every bot that isn't running, and each one replays the closed bars it missed (same trades as if it had kept running; fills are bar-based).
 
 ## ARENA-02
 

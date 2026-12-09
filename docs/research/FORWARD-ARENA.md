@@ -85,7 +85,7 @@ pnpm backtest arena            # prints the table and writes docs/research/ARENA
 pnpm backtest bot status       # per-bot detail
 ```
 
-The bots are detached processes with logs in `data/paper-logs/`. They stop when the computer shuts down. After turning it back on, run `pnpm paper:resume`: it restarts every bot that isn't running, and each one replays the closed bars it missed (same trades as if it had kept running; fills are bar-based).
+The bots are detached processes with logs in `data/paper-logs/`. They stop when the computer shuts down. After turning it back on, run `pnpm paper:resume`: it restarts every bot that isn't running, and each one replays the closed bars it missed (same trades as if it had kept running; fills are bar-based). On the team's Mac this runs by itself: a local LaunchAgent (`com.alertrade.paper-resume`, kept out of this public repo because it holds local paths) runs the same script at login and every 30 minutes. Bots already running are left alone. To remove it: `launchctl bootout gui/$(id -u)/com.alertrade.paper-resume`, then delete `~/Library/LaunchAgents/com.alertrade.paper-resume.plist`.
 
 ## ARENA-02
 

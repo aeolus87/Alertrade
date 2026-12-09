@@ -710,3 +710,15 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - **The selection signal still works relative to random coins:** in the sealed window, random-coin carry lost money (median −$31) while the strategy made $105. But the absolute premium is too small to matter.
 - **+0.7% a year is below what idle stablecoins or T-bills pay,** so it is not worth paper trading even as a low-risk sleeve.
 - **Under the pre-registration,** AT-08 is FAIL, and this was the last carry trial on this signal. Carry is closed.
+
+## AT-09
+
+**Time-series momentum ensemble, weekly (literature).** Spec: [`specs/AT-09@binance-top30-pit.json`](specs/AT-09@binance-top30-pit.json), registered 2026-12-09.
+
+- **Rules:** every Sunday close, score each coin by the mean of sign(own return) over 7, 14, 28 and 56 days. Buy at the Monday open when the score is above 0; sell after a Sunday score of 0 or below. Fixed stop 3 × ATR(20) below the signal close. 10 slots on binance-top30-pit.
+- **Why:** the literature puts crypto momentum at 1–8 weeks. AT-05 bet on one lookback (28 days) and failed its OOS ratio (R-0030); a vote over the range removes that bet. Partly motivated by that failure, so not independent of AT-05.
+- **Judged on forward paper data** in ARENA-02 ([FORWARD-ARENA.md](FORWARD-ARENA.md#arena-02)). In-sample is a sanity check only: no ruin, ≥ 30 trades, expectancy > 0R.
+
+## AT-10
+
+**AT-09 on BTC + ETH only.** Spec: [`specs/AT-10.json`](specs/AT-10.json), registered 2026-12-09. Rules and parameters identical to AT-09; BTCUSDT and ETHUSDT on Binance with 2 slots, where the momentum evidence is strongest and liquidity is deepest. Same ARENA-02 protocol.

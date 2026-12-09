@@ -86,3 +86,18 @@ pnpm backtest bot status       # per-bot detail
 ```
 
 The bots are detached `nohup` processes with logs in `data/paper-logs/`. They stop on reboot; restart each with `pnpm backtest bot start --id <id>`, which resumes from its stored state, catching up any missed bars.
+
+## ARENA-02
+
+Registered 2026-12-09, committed before AT-09 and AT-10 were validated or started. Machine-readable copy: [`specs/ARENA-02.json`](specs/ARENA-02.json). **Same dates, benchmarks and verdict rule as ARENA-01.** Only the roster differs.
+
+| Bot | Strategy | Feed | Slots |
+|---|---|---|---|
+| `at09-binance-top30` | AT-09: weekly time-series momentum, vote over 7/14/28/56-day returns (enter on 3 or 4 of 4 positive, exit at 2 or fewer), 3 × ATR(20) fixed stop | Binance 1d, frozen 2026-Q4 top 30 | 10 |
+| `at10-binance-btceth` | AT-10: AT-09 unchanged, BTCUSDT + ETHUSDT only | Binance 1d, 2 coins | 2 |
+
+**Why these two:** time-series momentum at 1–8 week horizons has the strongest published evidence for crypto. AT-05 used one 28-day lookback; a vote over 1, 2, 4 and 8 weeks removes the bet on a single lookback. AT-10 keeps only the two most liquid coins, where the evidence is strongest. Both are partly motivated by AT-05 failing its OOS ratio (R-0030), so they are not independent of AT-05.
+
+**In-sample is a sanity check, not a verdict.** Decided before running it: a bot enters the arena only if its in-sample run (2019-01-01 → 2024-01-01) shows no ruin, at least 30 trades and expectancy above 0R net. The full in-sample gates are reported for information. Out-of-sample and sealed are not run: both windows are contaminated by earlier looks (see "Why" above).
+
+**More bots, more luck:** with nine bots across both arenas, the chance that at least one passes by luck is higher still. A PASS in either arena earns another pre-registered forward period, nothing more.

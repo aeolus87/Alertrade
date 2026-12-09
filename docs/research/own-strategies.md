@@ -153,3 +153,56 @@ It must then survive the robustness, OOS and sealed gates (BACKTEST-PLAN §3).
 3. As pre-registered, there is no AT-01C tuned toward this OOS result.
 
 The forward paper bot `at01-mexc-majors` keeps running as a tracking bot. Its rules equal AT-01 on MEXC majors, and with 10 coins the slot cap rarely binds.
+
+---
+
+## AT-02: bear-regime breakdown, short only (the mirror of AT-01)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-02@binance-top30-pit.json`](specs/AT-02@binance-top30-pit.json), before any AT-02 run. It is a new trial.
+
+### Rules (daily, short only)
+
+- **Regime:** EMA50 below EMA200 on the signal close.
+- **Setup:** the close is below every close of the prior 50 days (a fresh 50-day closing low).
+- **Entry:** short at the next open.
+- **Initial stop:** 3 × ATR(20) above the signal close.
+- **Trail:** 3 × ATR(20) above each close, lowered after each close and never raised.
+- **Exit:** the stop, or the next open after EMA50 closes back above EMA200.
+- **Engine:** 10 position slots (`--max-positions 10`), 1% risk, the standard costs (0.1% fee per side, 5 bps slippage, 10 bps on stops), the 100% notional cap.
+
+The parameters are AT-01's, copied unchanged. Nothing was fitted.
+
+### Why
+
+All four paper bots are long only. In December 2026 every coin they watch is deep in a downtrend: EMA50 is below EMA200, and prices sit 30–40% under their 200-day EMA. So the bots sit flat and the forward test collects nothing.
+
+AT-02 asks a direct question: does the same trend logic, mirrored, have an edge on the way down?
+
+### Hypothesis
+
+On `binance-top30-pit` daily, AT-02 passes the plan §3 in-sample gates. Those are the same bars as every other strategy:
+
+- ≥ 200 trades, ≥ +0.10R per trade net, PF ≥ 1.25;
+- ≥ 3 of 5 years positive, and no coin above 40% of profit;
+- beats placebo, and survives the neighbourhood and cost checks.
+
+### Extra checks for shorts, added before the run
+
+The engine flatters shorts in two ways that do not affect longs. AT-02 needs both checks below to pass, in addition to the gates above:
+
+1. **Funding stress.** The engine has no funding or borrow cost. Shorting crypto in practice means perpetual futures, which charge funding.
+   - The check charges every short 0.03% of its notional per day held. That is the default 0.01% per 8 hours, assumed always paid by shorts.
+   - In R, the charge per trade is (entry price ÷ risk per unit) × 0.0003 × days held.
+   - **Bar:** expectancy after this charge stays ≥ +0.10R.
+2. **Delisting check.** A position on a listing that stops trading is held at its last close until the run ends. For a short on a coin that collapsed and was delisted, that books a windfall a real exchange might not have paid.
+   - The check drops every trade with exit reason `end`. That covers both the delisted holds and the trades still open at the window's end.
+   - **Bar:** expectancy without those trades stays ≥ +0.10R.
+
+### Caveats written before the run
+
+- **Not independent of AT-01.** The design is AT-01 mirrored, chosen after the AT-01 and AT-01B results (R-0022 to R-0024). It counts as a trial, so the deflated-Sharpe bar rises.
+- **The year gate is a likely weak point.** The in-sample window 2019–2023 has one clear bear year (2022), plus the crashes of 2019 H2, March 2020 and May 2021. Mostly-up years will likely lose on the short side, so passing "3 of 5 years positive" is hard by construction. The gate stays as written.
+- **Spot prices stand in for perpetual futures.** Perpetuals track spot closely, but not every top-30 coin had a perpetual at every point in time.
+- **Short squeezes.** Squeezes can gap through a stop. The engine fills a gapped stop at the open, plus 10 bps.
+- **Few OOS trades expected.** The out-of-sample window (2024-01 → 2025-06) was mostly a bull market, so it will have few short signals.
+- **What happens next.** If AT-02 passes in-sample, OOS runs once with the same settings. If it fails, there is no AT-02B tuned toward the bar.

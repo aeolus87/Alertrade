@@ -36,7 +36,7 @@ Each strategy's parameters are exactly its registered spec (`specs/<ID>@binance-
 
 ## Benchmarks
 
-Each benchmark is computed over each bot's own window, from the same start, paying the same entry costs (0.1% + 5 bps) and marked at closes with no exit cost, like the bots' marked-to-market equity. BTC prices come from the Binance BTCUSDT 1d candles stored by `at05-binance-top30`.
+Each benchmark is computed over each bot's own window (from 2026-12-09 00:00 UTC, or from the bot's first trading bar if later: TEAM-01 trades from 03:00 UTC), paying the same entry costs (0.1% + 5 bps) and marked at closes with no exit cost, like the bots' marked-to-market equity. BTC prices come from the Binance BTCUSDT 1d candles stored by `at05-binance-top30`.
 
 1. **BTC hold:** buy BTC at the open of 2026-12-09 and hold.
 2. **BTC trend:** hold BTC for a day only if the previous daily close is above the average of the previous 200 closes; otherwise cash. Switches trade at the open and pay costs both ways. In a falling market this sits in cash, so beating it takes more than staying out.

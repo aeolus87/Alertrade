@@ -163,12 +163,14 @@ export async function buildArenaReport(
       if (c !== null) series.push(c)
     }
     const initial = state.sim.config.risk.initialEquity
+    // The bot's own window: from the arena start, or later if the bot started trading later.
+    const from = Math.max(start, config.tradeStart)
     const at = (end: number): { bot: BotWindowStats; bench: BenchmarkSet } => ({
-      bot: botStatsAt(state.sim.trades, state.sim.equity, initial, start, end),
+      bot: botStatsAt(state.sim.trades, state.sim.equity, initial, from, end),
       bench: {
-        btcHold: btc === null ? null : holdCurve(btc, start, end, DAY_MS, costs),
-        btcTrend: btc === null ? null : trendCurve(btc, start, end, rules.trendSmaDays, costs),
-        ownCoins: equalWeightCurve(series, start, end, ms, costs),
+        btcHold: btc === null ? null : holdCurve(btc, from, end, DAY_MS, costs),
+        btcTrend: btc === null ? null : trendCurve(btc, from, end, rules.trendSmaDays, costs),
+        ownCoins: equalWeightCurve(series, from, end, ms, costs),
       },
     })
     const asOf = state.lastProcessedTime === null ? null : state.lastProcessedTime + ms
@@ -177,7 +179,7 @@ export async function buildArenaReport(
       notes.push(`trades from ${new Date(config.tradeStart).toISOString().slice(0, 16)}Z`)
     if (config.strategyId !== entry.strategyId)
       notes.push(`strategy ${config.strategyId} != roster ${entry.strategyId}`)
-    const live = asOf !== null && asOf > start
+    const live = asOf !== null && asOf > from
     const current = live ? at(asOf) : null
     rows.push({
       entry,

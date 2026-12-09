@@ -5,6 +5,7 @@
  */
 import type { Candle } from '@alertrade/core'
 import { mulberry32 } from '../engine/prng.js'
+import { peerView } from '../engine/simulator.js'
 import { resample } from '../data/resample.js'
 import {
   INTERVAL_MS,
@@ -70,6 +71,10 @@ export function syntheticCandles(
 export interface SyntheticMarket {
   base: Candle[]
   htf: Partial<Record<Interval, Candle[]>>
+  /** Other symbols of the same run, for `ctx.peer` (an independent synthetic BTCUSDT). */
+  peers?: Record<string, Candle[]>
+  /** The peers' declared HTF series, resampled from them (for multi-symbol engine runs). */
+  peerHtf?: Record<string, Partial<Record<Interval, Candle[]>>>
 }
 
 /** Base series at the strategy's interval plus every declared HTF series, resampled from it. */
@@ -79,7 +84,12 @@ export function syntheticMarket(strategy: Strategy, count: number, seed: number)
   for (const interval of strategy.htfIntervals ?? []) {
     htf[interval] = resample(base, strategy.interval, interval)
   }
-  return { base, htf }
+  const btc = syntheticCandles(strategy.interval, count, seed + 7)
+  const btcHtf: Partial<Record<Interval, Candle[]>> = {}
+  for (const interval of strategy.htfIntervals ?? []) {
+    btcHtf[interval] = resample(btc, strategy.interval, interval)
+  }
+  return { base, htf, peers: { BTCUSDT: btc }, peerHtf: { BTCUSDT: btcHtf } }
 }
 
 /** The engine's HTF rule: last HTF bar with openTime + htfMs <= the base bar's close. -1 if none. */
@@ -112,6 +122,8 @@ export interface ContextOptions {
   memo?: Map<string, unknown>
   params?: Params
   symbol?: string
+  /** Other symbols' base candles for `ctx.peer` (same visibility rule as the engine). */
+  peers?: Record<string, Candle[]>
 }
 
 export function makeContext(o: ContextOptions): StrategyContext {
@@ -142,6 +154,11 @@ export function makeContext(o: ContextOptions): StrategyContext {
       memo.set(key, value)
       return value
     },
+    peer(symbol: string): SeriesView | null {
+      const view = peerView((o.peers ?? market.peers)?.[symbol], openTime)
+      if (view === null || !truncate) return view
+      return { candles: view.candles.slice(0, view.index + 1), index: view.index }
+    },
   }
 }
 
@@ -167,7 +184,10 @@ export function bars(
  * close. Up bars get a 0.5 upper wick and a 0.3 lower wick, down bars the reverse, so leg ends are
  * strict swing pivots (no equal highs/lows at turns).
  */
-export function legRows(start: number, legs: Array<[number, number]>): Array<[number, number, number, number]> {
+export function legRows(
+  start: number,
+  legs: Array<[number, number]>,
+): Array<[number, number, number, number]> {
   const rows: Array<[number, number, number, number]> = []
   let price = start
   for (const [count, step] of legs) {

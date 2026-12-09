@@ -235,3 +235,54 @@ The engine flatters shorts in two ways that do not affect longs. AT-02 needs bot
 1. Mirroring a long trend system does not give a short edge on crypto, so the paper bots stay long only.
 2. In a bear market, being flat is the result. Without a tested short edge, waiting is the honest position.
 3. As pre-registered: no OOS run, and no AT-02B tuned toward the bar.
+
+---
+
+## AT-03: AT-01 with a BTC regime filter (BTC above its 200-day average)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-03@binance-top30-pit.json`](specs/AT-03@binance-top30-pit.json), before any AT-03 run. It is a new trial.
+
+### Rules (daily, long only)
+
+- **Coin rules:** exactly AT-01's, with AT-01's parameters:
+  - the coin's EMA50 is above its EMA200, and the close beats every close of the prior 50 days;
+  - entry at the next open;
+  - stop and trail 3 × ATR(20);
+  - exit at the next open after the coin's EMA50 closes below its EMA200.
+- **Market filter (new):** a new entry also needs BTC's previous daily close to be above the 200-day simple moving average of BTC closes.
+  - It uses the previous day so the filter is identical in backtests and in the paper bot, whatever order the coins are processed in (`StrategyContext.peer`, ENGINE-REVISIONS.md).
+  - If BTC is missing from the run, or its previous bar is missing, there is no entry.
+- **The filter gates entries only.** Open positions keep AT-01's exits.
+- **Engine:** 10 position slots (as AT-01B), 1% risk, standard costs, the 100% notional cap.
+- `btcSma` = 200 is the textbook value, set before any run. The neighbourhood check moves it ±20% (160 and 240).
+
+### Why
+
+- AT-01B passed in-sample and failed out-of-sample (R-0024): altcoin breakouts kept failing in 2025 H1 while BTC led.
+- A market-regime filter is the standard answer, and "BTC above its 200-day average" is its most common form. The idea is that altcoin breakouts work when the whole market is healthy, and BTC's long-term trend is the simplest measure of that.
+
+### Hypothesis
+
+On `binance-top30-pit` daily, AT-03 passes the plan §3 in-sample gates, the same bars as every strategy:
+
+- ≥ 200 trades, ≥ +0.10R per trade net, PF ≥ 1.25;
+- ≥ 3 of 5 years positive, and no coin above 40% of profit;
+- beats placebo, and survives the neighbourhood and cost checks.
+
+### Validation plan, fixed before the run
+
+Each step must pass for the next to run. Any fail ends AT-03, with no tuned AT-03B.
+
+1. **In-sample, 2019–2023:** the gates above.
+2. **Out-of-sample, 2024-01 → 2025-06, once:** the standard OOS gates. This window is **not clean evidence**, because the filter idea came from AT-01B's failure there. A pass is required but counts for little. A fail is strong evidence against, because the contamination works in the strategy's favour.
+3. **Sealed holdout, 2025-06-01 → the last closed daily bar, once (`--unseal`):** the standard gates. This is the real test.
+   - **Disclosure:** on 2026-12-09 I saw the current market while checking the paper bots: BTC fell from about $84k in October to $47k, and every major is below its 200-day EMA.
+   - A BTC filter keeps AT-03 out of new entries in such a crash, and I knew that before writing this.
+   - So the last two or so months of the sealed window (about 10%) are partly seen.
+4. **Forward paper trading:** if steps 1–3 pass, a paper bot on MEXC majors. This is the only fully clean evidence.
+
+### Caveats written before the run
+
+- **Not independent.** The design is AT-01 plus a filter chosen after seeing AT-01B's results. It counts as a trial, so the deflated-Sharpe bar rises.
+- **Trade count risk.** The filter removes entries in BTC bear phases (2019 H1, March 2020, most of 2022), so the 200-trade bar may fail. The bar is not relaxed, and the slot count is not changed to compensate.
+- **The filter decides entries only.** In a crash that starts while BTC is still above its average, open positions rely on their own stops.

@@ -5,8 +5,9 @@
  *    arrays truncated to t + 1 (HTF views truncated to the bars closed by then);
  *  - the same for manage() with positions opened from the strategy's own signals;
  *  - every strategy must signal at least once on that data (so the parity checks aren't vacuous);
- *  - a full engine run works, is deterministic, and a JSON snapshot/restore mid-run reproduces it
- *    exactly (strategies keep no hidden state).
+ *  - a full engine run (the synthetic coin plus a synthetic BTCUSDT, for ctx.peer) works, is
+ *    deterministic, and a JSON snapshot/restore mid-run reproduces it exactly (strategies keep no
+ *    hidden state; peer candles are primed after the restore, as the paper bot does).
  */
 import { describe, expect, it } from 'vitest'
 import { BarFeed } from '../engine/feed.js'
@@ -47,7 +48,9 @@ function prepare(strategy: Strategy): Prepared {
   const memo = new Map<string, unknown>()
   const signals: Prepared['signals'] = []
   for (let i = strategy.warmupBars; i < market.base.length; i++) {
-    const signal = strategy.onBar(makeContext({ strategy, market, index: i, truncate: false, memo }))
+    const signal = strategy.onBar(
+      makeContext({ strategy, market, index: i, truncate: false, memo }),
+    )
     if (signal) signals.push({ index: i, signal })
   }
   const prepared = { market, signals }
@@ -102,8 +105,12 @@ describe('lookahead guard', () => {
   it('detects a strategy that reads past ctx.index', () => {
     const p = prepare(leaky)
     const mismatches = sampleIndices(leaky, p).filter((index) => {
-      const full = leaky.onBar(makeContext({ strategy: leaky, market: p.market, index, truncate: false }))
-      const cut = leaky.onBar(makeContext({ strategy: leaky, market: p.market, index, truncate: true }))
+      const full = leaky.onBar(
+        makeContext({ strategy: leaky, market: p.market, index, truncate: false }),
+      )
+      const cut = leaky.onBar(
+        makeContext({ strategy: leaky, market: p.market, index, truncate: true }),
+      )
       return JSON.stringify(full) !== JSON.stringify(cut)
     })
     expect(mismatches.length).toBeGreaterThan(0)
@@ -130,7 +137,9 @@ describe('lookahead guard', () => {
         const full = strategy.onBar(
           makeContext({ strategy, market: p.market, index, truncate: false, memo }),
         )
-        const cut = strategy.onBar(makeContext({ strategy, market: p.market, index, truncate: true }))
+        const cut = strategy.onBar(
+          makeContext({ strategy, market: p.market, index, truncate: true }),
+        )
         expect(cut, `${strategy.id} at bar ${index}`).toStrictEqual(full)
         if (full) nonNull++
       }
@@ -142,7 +151,9 @@ describe('lookahead guard', () => {
       const p = prepare(strategy)
       const memo = new Map<string, unknown>()
       const n = p.market.base.length
-      const picks = p.signals.filter((_, k) => k % Math.max(1, Math.floor(p.signals.length / 10)) === 0)
+      const picks = p.signals.filter(
+        (_, k) => k % Math.max(1, Math.floor(p.signals.length / 10)) === 0,
+      )
       let checked = 0
       for (const { index: s, signal } of picks.slice(0, 10)) {
         if (s + 1 >= n) continue
@@ -177,8 +188,9 @@ describe('lookahead guard', () => {
 
     it('runs through the engine deterministically and survives snapshot/restore', () => {
       const p = prepare(strategy)
-      const data = { SYNUSDT: p.market.base }
-      const htfData = { SYNUSDT: p.market.htf }
+      // Two symbols: the synthetic coin and an independent synthetic BTCUSDT (ctx.peer).
+      const data = { SYNUSDT: p.market.base, ...p.market.peers }
+      const htfData = { SYNUSDT: p.market.htf, ...p.market.peerHtf }
       const a = runBacktest({ strategy, config: CONFIG, data, htfData })
       const b = runBacktest({ strategy, config: CONFIG, data, htfData })
       expect(a.trades.length + a.blocked.length).toBeGreaterThan(0)
@@ -195,6 +207,8 @@ describe('lookahead guard', () => {
         if (++step === Math.floor(p.market.base.length / 2)) {
           const state = JSON.parse(JSON.stringify(sim.snapshot())) as SimulatorState
           sim = Simulator.restore(state, strategy)
+          // Peer candles are not part of the snapshot: prime them as the paper bot does.
+          for (const [symbol, candles] of Object.entries(data)) sim.observe(symbol, candles)
         }
       }
       sim.finish()

@@ -591,6 +591,9 @@ export class PaperBot {
 
   private addSeries(s: LiveSeries): void {
     this.series.set(seriesKey(s.symbol, s.interval), s)
+    // Prime StrategyContext.peer, so a market filter sees every symbol from the first step after
+    // a start or resume, as it does in a batch run (onBar keeps it current from then on).
+    if (s.interval === this.config.interval) this.sim.observe(s.symbol, s.window)
     if (s.interval === this.config.interval && !this.providers.has(s.symbol)) {
       const symbol = s.symbol
       this.providers.set(symbol, (interval: Interval): SeriesView => {

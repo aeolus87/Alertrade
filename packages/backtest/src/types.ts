@@ -74,6 +74,15 @@ export interface StrategyContext extends SeriesView {
    * series grows (live/paper mode), so never stash state here that isn't recomputable.
    */
   memo<T>(key: string, compute: () => T): T
+  /**
+   * Another symbol's base-interval series in the same run (for market-wide filters such as
+   * "BTC above its 200-day average"). `index` is that symbol's last bar whose openTime is
+   * strictly before the current bar's openTime, so a peer bar of the same timestamp is never
+   * visible, whatever the feed order. That keeps batch runs and the paper bot identical.
+   * Returns null when the symbol is not in the run (or has not been seen yet) or has no earlier
+   * bar. As with `candles`, read only up to `index`.
+   */
+  peer(symbol: string): SeriesView | null
 }
 
 export type EntryType = 'market' | 'stop' | 'limit'

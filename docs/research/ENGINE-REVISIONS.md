@@ -2,6 +2,20 @@
 
 Changes to the backtest engine (`packages/backtest`) that can change a backtest's numbers. Rows in [`REGISTER.md`](REGISTER.md) are never edited. This file records which past runs a revision touches, by how much, and whether a verdict could change. Impact checks rerun stored configurations read-only: they add no register rows and are not trials.
 
+## 2026-12-09: `StrategyContext.peer` (another symbol's series), an addition
+
+### What changed
+
+- **`ctx.peer(symbol)`** returns another symbol's base series from the same run, for market-wide filters such as "BTC above its 200-day average".
+  - Its `index` is that symbol's last bar whose openTime is strictly before the current bar's openTime. A peer bar of the same timestamp is never visible, whichever symbol is fed first. So batch runs and the paper bot see the same thing under any slot order.
+  - It returns null when the symbol is not in the run or has no earlier bar.
+- **`Simulator.observe(symbol, candles)`** registers a symbol's candles without feeding a bar. Peer candles are derived data and are not in the snapshot. The paper bot primes every base series with `observe` when it loads or seeds them, so a resumed bot sees peers from its first step.
+- **Tests.** `src/engine/peer.test.ts` covers the visibility rule, feed-order independence (legacy and random slot orders), priming, and a missing symbol. The lookahead guard now runs every strategy with a second synthetic symbol (BTCUSDT) and primes peers after its mid-run restore.
+
+### Impact on past runs
+
+None by construction. No strategy before AT-03 calls `peer`, and the engine's fills, sizing, exits and slot order are untouched. Checked: a leaderboard rerun after the change (AT-03 skipped) reproduces all 19 earlier strategies exactly against `results/leaderboard/20261209-052542`: trades, expectancy, total R and CI.
+
 ## 2026-12-08: fair slot order, bracket prices must be > 0
 
 ### What changed

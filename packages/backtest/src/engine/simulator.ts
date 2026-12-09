@@ -203,6 +203,11 @@ export class Simulator {
   private readonly s: SimulatorState
   private readonly bySymbol = new Map<string, SimSymbolState>()
   private readonly memos = new Map<string, MemoStore>()
+  /**
+   * Latest base candles seen per symbol, for `StrategyContext.peer`. Derived data like the memos:
+   * not part of the snapshot. The paper bot primes it with `observe` after a restore.
+   */
+  private readonly peerCandles = new Map<string, readonly Candle[]>()
   private readonly htfAllowed: ReadonlySet<Interval>
   private readonly intervalMs: number
   private openCount = 0
@@ -356,6 +361,7 @@ export class Simulator {
     st.barCount += 1
     st.lastOpenTime = bar.openTime
     this.syncMemo(symbol, series.candles)
+    this.peerCandles.set(symbol, series.candles)
     const costs = this.config.costs
 
     // 0. A close requested by manage() at the previous close executes at this open.
@@ -392,6 +398,15 @@ export class Simulator {
       const signal = this.strategy.onBar(this.context(st, series, htf))
       if (signal) this.acceptSignal(st, signal, bar.close, bar.openTime + this.intervalMs)
     }
+  }
+
+  /**
+   * Register `symbol`'s current base candles for `StrategyContext.peer` without feeding a bar.
+   * `onBar` does this too; call it to prime peers before the first step (paper bot resume). It
+   * never exposes more than `peer`'s rule allows: bars strictly before the current bar.
+   */
+  observe(symbol: string, candles: readonly Candle[]): void {
+    this.peerCandles.set(symbol, candles)
   }
 
   /** Record the equity at `time` (open positions marked at their last close). One point per time. */
@@ -451,7 +466,11 @@ export class Simulator {
     return structuredClone(this.s)
   }
 
-  /** Rebuild a simulator from `snapshot()` output (also after a JSON round trip). */
+  /**
+   * Rebuild a simulator from `snapshot()` output (also after a JSON round trip). Peer candles
+   * (`StrategyContext.peer`) are not in the snapshot: call `observe` for every symbol before the
+   * next step, as the paper bot does.
+   */
   static restore(state: SimulatorState, strategy: Strategy): Simulator {
     if (state === null || typeof state !== 'object' || state.version !== 1) {
       throw new Error('Simulator.restore: unsupported or missing snapshot version (expected 1)')
@@ -886,6 +905,8 @@ export class Simulator {
     const strategyId = this.strategy.id
     const equityNow = (): number => this.currentEquity
     const memoValue = <T>(key: string, compute: () => T): T => this.memoValue(symbol, key, compute)
+    const peers = this.peerCandles
+    const barTime = series.candles[series.index].openTime
     let view: OpenPositionView | null | undefined
     return {
       symbol,
@@ -913,6 +934,9 @@ export class Simulator {
       },
       memo<T>(key: string, compute: () => T): T {
         return memoValue(key, compute)
+      },
+      peer(other: string): SeriesView | null {
+        return peerView(peers.get(other), barTime)
       },
     }
   }
@@ -1087,4 +1111,23 @@ function validateConfig(config: EngineConfig): void {
   if (typeof risk.compounding !== 'boolean' || typeof risk.allowShorts !== 'boolean') {
     throw new Error('EngineConfig.risk.compounding and risk.allowShorts must be booleans')
   }
+}
+
+/**
+ * `StrategyContext.peer`'s rule: the peer's last bar whose openTime is strictly before
+ * `barTime`, or null when there is none (or no series).
+ */
+export function peerView(
+  candles: readonly Candle[] | undefined,
+  barTime: number,
+): SeriesView | null {
+  if (candles === undefined) return null
+  let lo = 0
+  let hi = candles.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (candles[mid].openTime < barTime) lo = mid + 1
+    else hi = mid
+  }
+  return lo === 0 ? null : { candles, index: lo - 1 }
 }

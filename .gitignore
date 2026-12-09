@@ -10,3 +10,6 @@ coverage
 playwright-report
 test-results
 *.tsbuildinfo
+# backtest: downloaded candles, run outputs and paper-bot state (large, regenerable)
+/data/
+/results/

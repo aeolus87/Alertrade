@@ -15,6 +15,7 @@
     "test:coverage": "pnpm --filter @alertrade/server test:coverage",
     "test:e2e": "pnpm exec playwright test",
     "test:all": "pnpm test && pnpm test:e2e",
+    "backtest": "pnpm --silent --filter @alertrade/core build && pnpm --silent --filter @alertrade/backtest build && node packages/backtest/dist/cli.js",
     "clean": "turbo daemon stop 2>/dev/null || true; rm -rf .turbo && pnpm -r exec -- sh -c 'rm -rf dist'",
     "clean:all": "turbo daemon stop 2>/dev/null || true; rm -rf .turbo node_modules && pnpm -r exec -- sh -c 'rm -rf dist node_modules'"
   },

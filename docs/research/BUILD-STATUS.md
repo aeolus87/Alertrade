@@ -56,6 +56,9 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
   - It passes every gate except the 200-trade bar. That includes placebo rank 100, the neighbourhood, costs ×2 and the cross-feed.
   - **FAIL** (trades).
   - It is the best result so far, and the first whose CI excludes zero without depending on a few trades (top 3 = 49% of net R).
+- **AT-01B** (AT-01 rules, 10 slots; a new pre-registered trial), R-0023: **PASS in-sample**, the first strategy ever. 257 trades, +0.419R, PF 2.03, placebo rank 100, every robustness gate.
+  - Then **OOS (R-0024): FAIL**, −0.076R over 90 trades. 2025 H1 made −10.6R; altcoins −12.8R against BTC/ETH +6.0R.
+  - The edge depended on the 2020–21 altcoin regime. Dead under the protocol, with no tuned rescue.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).
@@ -66,6 +69,8 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
 - `packages/core/src/market-zones.ts` is not point-in-time on full arrays. That's fine for the live scanner, but it must not be used in backtests; the strategies re-derive zones from confirmed swings.
 - The MEXC cross-feed is "not testable" for strategies declaring 1w, because the resampled MEXC 1w has gaps in 2018-08, inside the warm-up window.
 | Web pages `/backtests`, `/bots` (read-only) | `apps/web`, `apps/server` | ✅ verified: server 111/111, web 45/45, build OK, checked in browser (no console errors). GET-only routes, path-param allowlist |
+
+**Forward paper bots (restarted 2026-12-09 03:49 UTC after an engine revision; all had 0 trades and were archived first; compounding ON, random slot order).** `at01-mexc-majors` (AT-01 1d, tracking) was added. The original line follows:
 
 **Forward paper bots (started 2026-12-08 05:30 UTC, MEXC majors, long-only, 1% risk, $10k paper):** `team01-mexc-majors` (TEAM-01 1h, a tracking bot: it failed the backtest, so this checks live matches the backtest), `pa14-mexc-majors` (PA-14 1d), `base3-mexc-majors` (BASE-3 1d). Detached `nohup` processes with logs in `data/paper-logs/`. They stop on reboot. Restart with `pnpm backtest bot start --id <id>`, which resumes from the stored state.
 

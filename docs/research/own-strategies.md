@@ -122,3 +122,34 @@ It must then survive the robustness, OOS and sealed gates (BACKTEST-PLAN §3).
 - Crypto trends move together, so extra simultaneous positions are correlated. 200+ trades taken in the same rallies are fewer independent observations than the count suggests.
 - With 10 positions at 1% risk each, up to 10% of equity is at risk at once, against 5% for AT-01. The Monte Carlo drawdown gate (p95 < 30%) checks that this stays survivable.
 - If it passes, the next step is OOS (2024-01 → 2025-06), once. If it fails, there is no AT-01C tuned toward the bar.
+
+### Result: in-sample PASS (R-0023), out-of-sample FAIL (R-0024). AT-01B is dead.
+
+**In-sample, 2019–2023: PASS.** This is the first strategy to pass Stage 1 and the robustness gates.
+
+- 257 trades, +0.419R per trade (CI +0.155 to +0.736), PF 2.03.
+- 4 of 5 years positive; the largest coin is BNB at 24%.
+- Placebo rank 100; all 10 neighbours keep ≥ 70%; costs ×2 → +0.399R.
+- p95 Monte Carlo drawdown 12.7%; cross-feed pass.
+
+**Out-of-sample, 2024-01 → 2025-06, run once: FAIL.** 90 trades, **−0.076R** per trade, PF 0.86.
+
+**Why, from the run (descriptive, not used for tuning):**
+
+| Split | Trades | Net R |
+| --- | --- | --- |
+| 2024 | 74 | +3.8R (about +0.05R per trade) |
+| 2025 H1 | 16 | −10.6R |
+| BTC and ETH | 10 | +6.0R |
+| Altcoins | 80 | −12.8R |
+
+- 2024–25 was a BTC-led market with no broad altseason, so breakouts on alts kept failing.
+- The in-sample edge leaned on the 2020–21 alt rallies: 2021 alone made +65.8R.
+
+**Lessons:**
+
+1. A clean in-sample pass with placebo rank 100 can still fail in the next regime. That is what the OOS split is for, and it stopped AT-01B before any real money.
+2. Trend breakouts on altcoins look regime-dependent. A future idea, as a *new* pre-registered trial and not a rescue of AT-01B: a market-regime filter (for example, BTC above its own 200-day average, or alt breadth) decided before looking at OOS details. The OOS window is now used, so such an idea could only be judged on the sealed period and forward paper trading.
+3. As pre-registered, there is no AT-01C tuned toward this OOS result.
+
+The forward paper bot `at01-mexc-majors` keeps running as a tracking bot. Its rules equal AT-01 on MEXC majors, and with 10 coins the slot cap rarely binds.

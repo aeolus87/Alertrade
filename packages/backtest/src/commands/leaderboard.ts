@@ -7,7 +7,7 @@
  * docs/research/LEADERBOARD.md. Nothing is tuned and no REGISTER row is added: a re-run of
  * registered rules on data they were already tested on is not a new trial.
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { runBacktest } from '../engine/run.js'
@@ -16,6 +16,7 @@ import {
   halfYearWindows,
   rankEntries,
   type LeaderboardEntry,
+  type OosResult,
 } from '../leaderboard/compute.js'
 import { leaderboardMarkdown, type LeaderboardReport } from '../leaderboard/markdown.js'
 import { resolveResultsDir, runTimestamp } from '../report/write.js'
@@ -68,6 +69,34 @@ function engineFor(spec: SpecDocument): EngineConfig {
   }
 }
 
+/** Latest validate-oos-<ts> result under results/<ID>, or null when OOS was never run. */
+async function latestOos(resultsDir: string, strategyId: string): Promise<OosResult | null> {
+  const dir = path.join(resultsDir, strategyId)
+  let names: string[]
+  try {
+    names = (await readdir(dir)).filter((n) => n.startsWith('validate-oos-')).sort()
+  } catch {
+    return null
+  }
+  for (const name of names.reverse()) {
+    try {
+      const v = JSON.parse(await readFile(path.join(dir, name, 'validation.json'), 'utf8')) as {
+        verdict: string
+        metrics: { trades: number; expectancyR: number }
+      }
+      return {
+        verdict: v.verdict,
+        trades: v.metrics.trades,
+        expectancyR: v.metrics.expectancyR,
+        dir: path.join(strategyId, name),
+      }
+    } catch {
+      // unreadable or partial result: try the previous one
+    }
+  }
+  return null
+}
+
 export async function run(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
@@ -93,6 +122,7 @@ export async function run(args: string[]): Promise<void> {
   for (const id of [...(only ?? []), ...(skip ?? [])]) getStrategy(id) // throws on a typo
 
   const specsDir = resolveSpecsDir(values['specs-dir'])
+  const resultsDir = resolveResultsDir(values.out)
   const { start, end } = STAGE_WINDOWS.is
   if (end === null) throw new Error('in-sample window has no end')
   const endMs = Date.parse(end)
@@ -159,6 +189,7 @@ export async function run(args: string[]): Promise<void> {
       end: endMs,
       windows,
     })
+    entry.oos = await latestOos(resultsDir, base.id)
     entries.push(entry)
     const secs = ((performance.now() - t0) / 1000).toFixed(1)
     console.warn(
@@ -178,7 +209,7 @@ export async function run(args: string[]): Promise<void> {
     command: `pnpm backtest leaderboard ${args.join(' ')}`.trim(),
   }
   const md = leaderboardMarkdown(report)
-  const dir = path.join(resolveResultsDir(values.out), 'leaderboard', runTimestamp(generatedAt))
+  const dir = path.join(resultsDir, 'leaderboard', runTimestamp(generatedAt))
   await mkdir(dir, { recursive: true })
   await writeFile(path.join(dir, 'leaderboard.json'), JSON.stringify(report, null, 2) + '\n')
   await writeFile(path.join(dir, 'leaderboard.md'), md)
@@ -194,7 +225,8 @@ export async function run(args: string[]): Promise<void> {
   for (const [i, e] of ranked.slice(0, top).entries()) {
     console.log(
       `${String(i + 1).padStart(2)}. ${e.strategyId.padEnd(20)} score ${e.score.toFixed(2)}R  avg ${e.expectancyR.toFixed(2)}R  ` +
-        `${e.trades} trades  ${e.positiveWindows}/${e.windows.length} halves+  stage1 ${e.stage1}`,
+        `${e.trades} trades  ${e.positiveWindows}/${e.windows.length} halves+  stage1 ${e.stage1}` +
+        (e.oos ? `  OOS ${e.oos.verdict} ${e.oos.expectancyR.toFixed(2)}R` : ''),
     )
   }
 }

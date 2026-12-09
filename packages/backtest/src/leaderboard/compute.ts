@@ -53,6 +53,16 @@ export interface LeaderboardEntry {
   stage1Failures: string[]
   /** Ranking key: ci95[0]. */
   score: number
+  /** Latest out-of-sample validation of this strategy, if one was run (set by the command). */
+  oos: OosResult | null
+}
+
+export interface OosResult {
+  verdict: string
+  trades: number
+  expectancyR: number
+  /** results/<ID>/validate-oos-…, relative to the results root. */
+  dir: string
 }
 
 /** Calendar half-years covering [start, end): 2019-01-01 → 2024-01-01 gives 2019 H1 … 2023 H2. */
@@ -153,6 +163,7 @@ export function buildEntry(o: EntryInput): LeaderboardEntry {
     stage1: gate.status === 'pass' ? 'pass' : 'fail',
     stage1Failures: gate.notes.filter((n) => n.startsWith('FAIL: ')).map((n) => n.slice(6)),
     score: m.trades > 0 ? m.expectancyCI95[0] : Number.NEGATIVE_INFINITY,
+    oos: null,
   }
 }
 

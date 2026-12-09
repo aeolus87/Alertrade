@@ -101,3 +101,12 @@ Registered 2026-12-09, committed before AT-09 and AT-10 were validated or starte
 **In-sample is a sanity check, not a verdict.** Decided before running it: a bot enters the arena only if its in-sample run (2019-01-01 → 2024-01-01) shows no ruin, at least 30 trades and expectancy above 0R net. The full in-sample gates are reported for information. Out-of-sample and sealed are not run: both windows are contaminated by earlier looks (see "Why" above).
 
 **More bots, more luck:** with nine bots across both arenas, the chance that at least one passes by luck is higher still. A PASS in either arena earns another pre-registered forward period, nothing more.
+
+**In-sample sanity results (2026-12-09, after the ARENA-02 commit `43b0bf5`):** both pass the entry check and were started on 2026-12-09, trading from the 2026-12-09 00:00 UTC bar like ARENA-01.
+
+| | Trades | Expectancy | Lowest equity | Entry check | Full IS gates (information only) |
+|---|---|---|---|---|---|
+| AT-09 (R-0041) | 508 | +0.558R | 92.4% | **pass** | FAIL on 2f-equity-bootstrap only (p95 DD 45.8%); account Sharpe 1.32 vs BTC hold 1.06 |
+| AT-10 (R-0040) | 69 | +1.060R | 97.8% | **pass** | FAIL on 1-is (69 < 200 trades) and neighbourhood (lb2 = 11 keeps 64%); account Sharpe 1.23 vs BTC hold 1.06 |
+
+These in-sample numbers sit on data seen many times before and are not evidence. The forward window decides.

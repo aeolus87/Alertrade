@@ -6,7 +6,7 @@
  *
  * pnpm backtest arena [--spec <file>] [--json] [--no-doc] [--doc <file>] [--data-dir <dir>]
  */
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { equalWeightCurve, holdCurve, trendCurve, type CurveStats } from '../arena/benchmarks.js'
@@ -28,8 +28,9 @@ import { INTERVAL_MS, type Candle } from '../types.js'
 import { resolveSpecsDir } from '../validate/specs.js'
 
 const USAGE = `Usage: pnpm backtest arena [options]   (PAPER TRADING ONLY)
-  --spec <file>      arena spec (default <repo>/docs/research/specs/ARENA-01.json)
-  --doc <file>       markdown copy (default <repo>/docs/research/ARENA.md)
+  --spec <file>      one arena spec (default: every docs/research/specs/ARENA-NN.json)
+  --doc <file>       markdown copy, with --spec (default <repo>/docs/research/ARENA.md for
+                     ARENA-01, <repo>/docs/research/<ID>.md for later arenas)
   --no-doc           do not write the markdown copy
   --json             print the report as JSON
   --data-dir <dir>   data root holding paper/<botId> (default <repo>/data)
@@ -75,17 +76,35 @@ export async function run(args: string[]): Promise<void> {
     console.log(USAGE)
     return
   }
-  const specFile = values.spec ?? path.join(resolveSpecsDir(), 'ARENA-01.json')
-  const spec = JSON.parse(await readFile(specFile, 'utf8')) as ArenaSpec
-  const report = await buildArenaReport(spec, { dataDir: values['data-dir'] })
-  const md = formatArena(report)
-  if (values.json) console.log(JSON.stringify(report, null, 2))
-  else console.log(md)
-  if (!values['no-doc']) {
-    const doc = values.doc ?? path.join(path.dirname(resolveSpecsDir()), 'ARENA.md')
-    await writeFile(doc, md)
-    if (!values.json) console.log(`\nWrote ${doc}`)
+  if (values.doc !== undefined && values.spec === undefined)
+    throw new Error('--doc needs --spec (without --spec every arena writes its own file)')
+  const specsDir = resolveSpecsDir()
+  const specFiles =
+    values.spec !== undefined
+      ? [values.spec]
+      : (await readdir(specsDir))
+          .filter((f) => /^ARENA-\d+\.json$/.test(f))
+          .sort()
+          .map((f) => path.join(specsDir, f))
+  const reports: ArenaReport[] = []
+  for (const specFile of specFiles) {
+    const spec = JSON.parse(await readFile(specFile, 'utf8')) as ArenaSpec
+    const report = await buildArenaReport(spec, { dataDir: values['data-dir'] })
+    reports.push(report)
+    const md = formatArena(report)
+    if (!values.json) console.log(md)
+    if (!values['no-doc']) {
+      const doc = values.doc ?? path.join(path.dirname(specsDir), arenaDocName(spec.id))
+      await writeFile(doc, md)
+      if (!values.json) console.log(`Wrote ${doc}\n`)
+    }
   }
+  if (values.json) console.log(JSON.stringify(reports, null, 2))
+}
+
+/** ARENA-01 keeps docs/research/ARENA.md; later arenas get docs/research/<id>.md. */
+export function arenaDocName(id: string): string {
+  return id === 'ARENA-01' ? 'ARENA.md' : `${id}.md`
 }
 
 async function loadBot(

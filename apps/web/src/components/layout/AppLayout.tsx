@@ -50,6 +50,12 @@ export default function AppLayout() {
             <NavLink to="/trades" className={({ isActive }) => navLinkClass(isActive)}>
               Trades
             </NavLink>
+            <NavLink to="/backtests" className={({ isActive }) => navLinkClass(isActive)}>
+              Backtests
+            </NavLink>
+            <NavLink to="/bots" className={({ isActive }) => navLinkClass(isActive)}>
+              Bots
+            </NavLink>
             <NavLink to="/settings" className={({ isActive }) => navLinkClass(isActive)}>
               Settings
             </NavLink>
@@ -57,7 +63,10 @@ export default function AppLayout() {
           <div className="ml-auto flex items-center gap-2 shrink-0">
             {user ? (
               <>
-                <span className="text-[10px] text-neutral-500 hidden sm:inline tabular-nums" data-testid="user-email">
+                <span
+                  className="text-[10px] text-neutral-500 hidden sm:inline tabular-nums"
+                  data-testid="user-email"
+                >
                   {emailDisplay}
                 </span>
                 <button
@@ -71,7 +80,11 @@ export default function AppLayout() {
                 </button>
               </>
             ) : (
-              <NavLink to="/login" className={({ isActive }) => navLinkClass(isActive)} data-testid="account-link">
+              <NavLink
+                to="/login"
+                className={({ isActive }) => navLinkClass(isActive)}
+                data-testid="account-link"
+              >
                 Account
               </NavLink>
             )}

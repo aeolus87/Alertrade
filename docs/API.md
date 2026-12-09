@@ -125,6 +125,18 @@ PATCH  /paper-trades/:id      { cancel: true } or status/entries update
 
 Logged-out clients persist plans in `localStorage` (`alertrade.paper-trades`).
 
+## Backtests and paper bots (read-only)
+
+```
+GET /backtests                        run summaries, newest first
+GET /backtests/:strategyId/:runId     RunResult + report.md (equity downsampled above 3000 points)
+GET /bots                             PAPER bots with status (pid liveness checked)
+GET /bots/:id                         config, status, closed trades (newest 500)
+GET /bots/:id/events?limit=100        recent events, newest first (default 100, capped at 1000)
+```
+
+Read-only views of the files written by `pnpm backtest run` / `pnpm backtest validate` (`$ALERTRADE_RESULTS_DIR`, default `<repo>/results`) and `pnpm backtest bot` (`$ALERTRADE_DATA_DIR/paper`, default `<repo>/data/paper`). Missing dirs return empty lists. Path params must match `[A-Za-z0-9._-]` with no `..` (400 otherwise). Each run carries the strategy's latest validation verdict (`validation`, or `null` = not validated). There are no endpoints that run backtests, start/stop/reset bots or write files. Paper bots are simulated: no real orders.
+
 ## Commodity symbols
 
 MEXC spot has no native XAG/USDT. Search **xag** resolves to **KAGUSDT** (silver proxy). Gold proxy: **XAUTUSDT**. MEXC futures `SILVER_USDT` is not supported.

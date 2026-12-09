@@ -25,3 +25,12 @@ export const PREFERENCES = () => '/preferences'
 
 export const PAPER_TRADES = () => '/paper-trades'
 export const PAPER_TRADE = (id: string) => `/paper-trades/${id}`
+
+export const BACKTESTS = () => '/backtests'
+export const BACKTEST_RUN = (strategyId: string, runId: string) =>
+  `/backtests/${encodeURIComponent(strategyId)}/${encodeURIComponent(runId)}`
+
+export const PAPER_BOTS = () => '/bots'
+export const PAPER_BOT = (id: string) => `/bots/${encodeURIComponent(id)}`
+export const PAPER_BOT_EVENTS = (id: string, limit: number) =>
+  `/bots/${encodeURIComponent(id)}/events?limit=${limit}`

@@ -7,6 +7,10 @@ import LadderSimulator from '@/pages/LadderSimulator'
 import Settings from '@/pages/Settings'
 import Trades from '@/pages/Trades'
 import TradeDetail from '@/pages/TradeDetail'
+import Backtests from '@/pages/Backtests'
+import BacktestDetail from '@/pages/BacktestDetail'
+import Bots from '@/pages/Bots'
+import BotDetail from '@/pages/BotDetail'
 
 export default function App() {
   return (
@@ -20,6 +24,10 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/trades" element={<Trades />} />
           <Route path="/trades/:id" element={<TradeDetail />} />
+          <Route path="/backtests" element={<Backtests />} />
+          <Route path="/backtests/:strategyId/:runId" element={<BacktestDetail />} />
+          <Route path="/bots" element={<Bots />} />
+          <Route path="/bots/:id" element={<BotDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

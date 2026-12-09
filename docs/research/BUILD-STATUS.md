@@ -83,6 +83,14 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
   - That is 25% of IS (the gate needs 50%), and the CI includes zero.
   - Dead under the protocol, with no sealed run. It is still the first OOS-positive strategy.
   - Real drawdowns were 24.5% / 31.1% at 1% risk, far above the Monte Carlo p95 of 10.2%, because positions are correlated.
+- **Measurement fix (protocol revision, ENGINE-REVISIONS 2026-12-09 latest).**
+  - Added account-level metrics, a block bootstrap of daily account returns, and the plan §4 baselines (BTC hold, BTC above its 200-day average, equal-weight top-30), plus α/β.
+  - New IS gates: `2f-equity-bootstrap` and `7-baselines`. New command: `pnpm backtest portfolio`. Reports are in [`PORTFOLIO.md`](PORTFOLIO.md) (IS) and [`PORTFOLIO-OOS.md`](PORTFOLIO-OOS.md).
+  - **First results:**
+    - **In-sample:** no strategy beats BTC by a statistically meaningful margin. AT-05 (Sharpe 1.16) and AT-04 (1.10) edge past BTC hold (1.06); every other strategy is below it. AT-05's α vs BTC is +27%/yr, but t = 1.5, which is indistinguishable from zero.
+    - **Out-of-sample:** AT-05 had Sharpe 0.44, against 1.48 for BTC hold and 0.91 for BTC above its 200-day average. At the same volatility, the BTC trend rule made +36.8%/yr with an 18.6% max DD; AT-05 made +17.8% with 31.1%. AT-05's α vs the trend rule was −0.9% (t −0.0).
+    - **Drawdowns at the registered sizing** (1% risk, 10 slots): the block-bootstrap p95 is 61% IS / 65% OOS for AT-05, against 10.2% from the old trade reshuffle. AT-05 is a nearly fully invested crypto book with β 0.44 to BTC.
+    - **The BTC trend rule is no drawdown cure either:** a 64.4% max DD IS (2021 whipsaws), checked with an independent script.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

@@ -498,3 +498,44 @@ Under the plan, the sealed holdout was **not** run, and there is no AT-05B.
 - **The literature was partly right.** Time-series momentum beat our breakout and relative-strength designs out of sample, as the studies predict. It is still far from the gross returns they report.
 
 **Forward paper:** AT-05 is the best candidate for a tracking paper bot, clearly marked as having failed the OOS ratio gate. It would be tracking only, not a validation claim. Starting the bot needs the user's go-ahead.
+
+---
+
+## Account-level check of every strategy against simple benchmarks (2026-12-09)
+
+These are re-runs of registered rules: no new trial and no REGISTER row. The full tables are in [`PORTFOLIO.md`](PORTFOLIO.md) (in-sample) and [`PORTFOLIO-OOS.md`](PORTFOLIO-OOS.md) (out-of-sample, only strategies whose OOS validation had already run).
+
+**The question:** does anything we built do better than simply holding BTC, or holding it while it is above its 200-day average?
+
+| | Sharpe IS 2019–23 | Sharpe OOS 2024–25H1 | Bootstrap p95 DD (IS / OOS) |
+| --- | --- | --- | --- |
+| BTC buy and hold | 1.06 | 1.48 | (natural scale: max DD 76.6% / 28.1%) |
+| BTC while above its 200-day average | 1.01 | 0.91 | (natural scale: max DD 64.4% / 32.0%) |
+| Equal weight top-30, weekly | 0.75 | 0.15 | (natural scale: max DD 87.8% / 69.5%) |
+| AT-05 time-series momentum | **1.16** | 0.44 | 61.0% / 65.4% |
+| AT-04 relative strength | 1.10 | (no OOS run) | 48.8% / — |
+| AT-01 regime breakout | 0.94 | (no OOS run) | 27.3% / — |
+| AT-01B, 10 slots | 0.80 | −0.22 | 40.3% / 54.9% |
+| AT-03, BTC filter | 0.77 | −0.23 | 39.3% / 55.2% |
+
+**What it says:**
+
+1. **Nothing has proven value over BTC.**
+   - In-sample, AT-05 and AT-04 edge past BTC hold. But their α against BTC is not distinguishable from zero (t 1.5 and 1.4), and a Sharpe difference of 0.1 over 5 years is well inside the noise (standard error ≈ 0.45).
+   - Out-of-sample, AT-05 did worse than both BTC benchmarks. Its α against the BTC trend rule was −0.9%/yr (t −0.0).
+   - It did beat the equal-weight altcoin basket, but that basket lost 18.5% a year in that window.
+2. **The registered sizing is far riskier than the old gate said.**
+   - Ten slots at 1% risk with 3-ATR stops puts most of the account into correlated coins. AT-05's daily volatility is about 51% a year (IS), its β to BTC is 0.44, and its correlation is 0.59.
+   - Resampling its daily returns in blocks gives a p95 drawdown of about 61–65%. The old trade reshuffle said 10.2%.
+   - Under the new gate `2f`, AT-05 as registered would fail in-sample. That is a sizing problem as much as a signal problem.
+3. **Long stretches underwater.** AT-05 spent 741 days below its previous peak in-sample (2021–23). Every 2019–23 strategy shows 700+ days.
+4. **The simple trend rule is not a drawdown cure on its own.**
+   - BTC above its 200-day average fell 64.4% from its April 2021 peak, through 2021 whipsaws, with costs. An independent script confirmed the figure.
+   - It helped in 2022, not in 2021.
+
+**Consequences for the work (from now on):**
+
+- **New strategies** must beat the best benchmark's Sharpe in-sample (`7-baselines`) and keep the block-bootstrap p95 drawdown under 30% (`2f`). Both rules were committed before these results were seen.
+- **Which paper bot to compare against.** Of everything run so far, the honest "bot" to beat is "hold BTC" or "hold BTC above its 200-day average". Any paper bot should be compared with them, not with zero.
+- **Sizing** (a portfolio heat cap, fewer slots) can bring the drawdown in line, but cannot create the missing α.
+- **Funding-rate carry** is the one documented family whose returns should not move with BTC, so a positive α there is plausible in principle. Testing it needs a new data download.

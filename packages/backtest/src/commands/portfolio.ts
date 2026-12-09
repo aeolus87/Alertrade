@@ -77,7 +77,7 @@ export interface PortfolioReport {
 }
 
 const pct = (x: number, d = 1) => `${x >= 0 ? '+' : ''}${x.toFixed(d)}%`
-const dd = (x: number) => `${x.toFixed(1)}%`
+const dd = (x: number) => (x >= 100 ? '100% (ruined)' : `${x.toFixed(1)}%`)
 const num = (x: number, d = 2) => x.toFixed(d)
 
 export function portfolioMarkdown(r: PortfolioReport): string {
@@ -107,6 +107,9 @@ export function portfolioMarkdown(r: PortfolioReport): string {
   )
   L.push(
     '- α is the strategy’s return not explained by the benchmark (annual %, Newey–West t in brackets); |t| below 2 is indistinguishable from zero.',
+  )
+  L.push(
+    '- “100% (ruined)”: the fixed-size account reached zero; the engine keeps trading the same size after that, so its annual return and Sharpe are not meaningful.',
   )
   L.push('')
   L.push('## Benchmarks (natural scale, compounded)')

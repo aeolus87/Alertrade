@@ -19,6 +19,7 @@ Everything the team collected for building a strategy-testing bot, sorted and tu
 | [`sources/price-action-secrets.md`](sources/price-action-secrets.md)             | _Price Action Trading Secrets_                            | `PA-xx` strategy cards                                                                                 |
 | [`sources/candlestick-bible.md`](sources/candlestick-bible.md)                   | _The Candlestick Trading Bible_                           | candlestick pattern definitions + `CB-xx` strategy cards                                               |
 | [`sources/trading-in-the-zone.md`](sources/trading-in-the-zone.md)               | _Trading in the Zone_, Mark Douglas                       | `TZ-xx` principles turned into bot and operator rules (no setups; it's a psychology book)              |
+| [`sources/external-bots-and-literature.md`](sources/external-bots-and-literature.md) | web research, 2026-12-09: existing bots and academic papers | what has evidence (time-series momentum, funding carry) and what doesn't (grid/DCA, LLM bots); led to **AT-05** |
 
 > The PDFs come from experienced traders and have nothing to do with the Facebook post. The post is only used for its lessons on **how to test**; the PDFs supply **what to test**.
 

@@ -418,3 +418,46 @@ Under the plan, any fail ends AT-04. OOS and the sealed holdout were **not** run
 3. As pre-registered: no OOS run, no sealed run, and no AT-04B.
 
 The leaderboard now has a **Full IS validation** column, so a Stage-1 pass with a failed robustness gate, like AT-04, cannot read as a pass.
+
+---
+
+## AT-05: time-series momentum, weekly (from the literature)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-05@binance-top30-pit.json`](specs/AT-05@binance-top30-pit.json), before any AT-05 run. It is a new trial.
+
+**Origin:** web research on existing bots and published studies ([`sources/external-bots-and-literature.md`](sources/external-bots-and-literature.md)). Time-series momentum has the strongest peer-reviewed evidence of any directional crypto strategy (Liu & Tsyvinski, RFS 2021; Liu, Tsyvinski & Wu; Han, Kang & Ryu). The same studies call cross-sectional momentum weak, which matches AT-04.
+
+### Rules (daily bars, decided weekly, long only)
+
+- **Decision day:** every Sunday (UTC). The decision is made at the Sunday close, and orders fill at the Monday open.
+- **Buy:** the coin's own 28-day return is positive.
+- **Sell (Sundays):** the 28-day return is zero or negative.
+- **Stop:** a fixed 3 × ATR(20) below the signal close (no trail), against a collapse between Sundays.
+- **No ranking:** each coin is judged against its own history only. When more coins qualify than there are slots, the engine's random slot order decides which get one.
+- **Engine:** 10 position slots, 1% risk, standard costs, the 100% notional cap.
+
+28 days (4 weeks) sits inside the 1–4 week horizon the studies report. It was set before any run, not fitted, and the neighbourhood check moves it to 22 and 34.
+
+### Hypothesis
+
+On `binance-top30-pit` daily, AT-05 passes the plan §3 in-sample gates, the same as every strategy:
+
+- ≥ 200 trades, ≥ +0.10R per trade net, PF ≥ 1.25;
+- ≥ 3 of 5 years positive, and no coin above 40% of profit;
+- beats placebo, and survives the neighbourhood and cost checks.
+
+### Validation plan, fixed before the run
+
+Each step must pass for the next to run. Any fail ends AT-05, with no tuned AT-05B.
+
+1. **In-sample, 2019–2023.**
+2. **Out-of-sample, 2024-01 → 2025-06, once.** Disclosure: I know it was a BTC-led market with weak altcoins, so a pass is required but somewhat weaker evidence.
+3. **Sealed holdout, 2025-06-01 → the last closed daily bar, once (`--unseal`).** Disclosure: I saw the October–December 2026 crash; momentum exits in such a crash. About the last 10% of this window is partly seen.
+4. **Forward paper trading** on MEXC majors, if steps 1–3 pass.
+
+### Caveats written before the run
+
+- **Expected weak point.** Our lesson from AT-04 is that every positive result so far rides the 2020–21 altcoin season. The literature also says time-series momentum is concentrated in bull markets. So this may show the same lottery shape.
+  - The top-3 share and the per-year table will be reported whatever the verdict.
+- **Gross returns in papers are not net returns.** The published returns are gross, before costs. Weekly turnover on 30 coins costs real money, and the run includes our standard costs.
+- **Correlated holdings.** Holdings are correlated crypto coins, so the trade count overstates independent evidence.

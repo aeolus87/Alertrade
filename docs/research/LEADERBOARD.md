@@ -1,6 +1,6 @@
 # Strategy leaderboard
 
-Generated 2026-12-09T03:58:22.158Z · in-sample window 2019-01-01 → 2024-01-01 (exclusive) · slot order random (seed 1), registered costs and risk per spec, non-compounding
+Generated 2026-12-09T05:25:42.465Z · in-sample window 2019-01-01 → 2024-01-01 (exclusive) · slot order random (seed 1), registered costs and risk per spec, non-compounding
 
 **How to read it**
 
@@ -25,7 +25,7 @@ Generated 2026-12-09T03:58:22.158Z · in-sample window 2019-01-01 → 2024-01-01
 | 7 | F1-LEVEL-PULLBACK | 4h | majors ⚠ | 251 | 29% | +0.10R | [-0.13R, +0.31R] | 1.13 | 5/10 | 48% | BNB 56% | +0.33R | fail (4) | — |
 | 8 | F4-FALSE-BREAKOUT | 4h | majors ⚠ | 490 | 27% | +0.02R | [-0.14R, +0.19R] | 1.03 | 6/10 | 260% | ETH 434% | +0.12R | fail (4) | — |
 | 9 | F6-COMPRESSION-BO | 4h | majors ⚠ | 187 | 29% | +0.10R | [-0.17R, +0.38R] | 1.12 | 5/10 | 91% | BTC 127% | +0.08R | fail (4) | — |
-| 10 | F8-VOLUME-SIGNAL | 15m | majors ⚠ | 4826 | 35% | -0.19R | [-0.23R, -0.15R] | 0.77 | 0/10 | — | — | -0.15R | fail (4) | — |
+| 10 | AT-02 | 1d | top-30 PIT | 195 | 41% | -0.05R | [-0.17R, +0.08R] | 0.87 | 4/10 | — | — | — | fail (5) | — |
 
 ## Net R per half-year (top list)
 
@@ -40,20 +40,21 @@ Generated 2026-12-09T03:58:22.158Z · in-sample window 2019-01-01 → 2024-01-01
 | F1-LEVEL-PULLBACK | +3.4 | -5.7 | +2.7 | +17.1 | +5.1 | +17.7 | -1.6 | -1.0 | -9.0 | -4.4 |
 | F4-FALSE-BREAKOUT | -7.6 | +1.4 | +29.2 | +19.6 | +11.2 | +18.1 | -11.9 | -32.8 | -19.9 | +3.6 |
 | F6-COMPRESSION-BO | +4.3 | -2.3 | +5.2 | -7.4 | +11.1 | -2.3 | +10.0 | -4.1 | -0.0 | +3.5 |
-| F8-VOLUME-SIGNAL | -123.7 | -110.1 | -38.5 | -66.3 | -40.5 | -110.7 | -25.5 | -122.6 | -133.5 | -130.1 |
+| AT-02 | -11.8 | +2.2 | -3.5 | -9.9 | -0.5 | -9.3 | +16.6 | +5.5 | +1.8 | -1.5 |
 
 ## The rest (ranked)
 
 | # | Strategy | TF | Market | Trades | Win | Avg R | 95% CI (score = low end) | PF | Positive half-years | Top-3 trades share | Top coin | Long-side avg | Stage 1 | OOS 2024-01 → 2025-06 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 11 | F10-COUNTER-TREND | 1d | majors ⚠ | 104 | 34% | -0.14R | [-0.25R, -0.03R] | 0.53 | 3/10 | — | — | -0.01R | fail (5) | — |
-| 12 | PA-13 | 1d | majors ⚠ | 2954 | 21% | -0.20R | [-0.30R, -0.09R] | 0.73 | 1/10 | — | — | -0.07R | fail (4) | — |
-| 13 | PA-10 | 1d | majors ⚠ | 149 | 46% | -0.19R | [-0.35R, -0.02R] | 0.65 | 3/10 | — | — | -0.04R | fail (5) | — |
-| 14 | CB-02 | 4h | majors ⚠ | 85 | 26% | -0.10R | [-0.44R, +0.27R] | 0.87 | 4/10 | — | — | -0.02R | fail (5) | — |
-| 15 | TEAM-01 | 1h | majors ⚠ | 1975 | 25% | -0.39R | [-0.50R, -0.30R] | 0.61 | 0/10 | — | — | -0.38R | fail (4) | — |
-| 16 | F7-FRESH-ZONE | 4h | majors ⚠ | 25 | 28% | +0.07R | [-0.57R, +0.72R] | 1.09 | 3/10 | 508% | XRP 221% | +0.20R | fail (5) | — |
-| 17 | F3-RANGE-REVERSAL | 4h | majors ⚠ | 66 | 18% | -0.04R | [-0.60R, +0.59R] | 0.95 | 3/10 | — | — | -0.22R | fail (5) | — |
-| 18 | CR-02 | 5m | majors ⚠ | 6774 | 17% | -1.79R | [-1.83R, -1.75R] | 0.06 | 0/10 | — | — | -1.75R | fail (4) | — |
+| 11 | F8-VOLUME-SIGNAL | 15m | majors ⚠ | 4826 | 35% | -0.19R | [-0.23R, -0.15R] | 0.77 | 0/10 | — | — | -0.15R | fail (4) | — |
+| 12 | F10-COUNTER-TREND | 1d | majors ⚠ | 104 | 34% | -0.14R | [-0.25R, -0.03R] | 0.53 | 3/10 | — | — | -0.01R | fail (5) | — |
+| 13 | PA-13 | 1d | majors ⚠ | 2954 | 21% | -0.20R | [-0.30R, -0.09R] | 0.73 | 1/10 | — | — | -0.07R | fail (4) | — |
+| 14 | PA-10 | 1d | majors ⚠ | 149 | 46% | -0.19R | [-0.35R, -0.02R] | 0.65 | 3/10 | — | — | -0.04R | fail (5) | — |
+| 15 | CB-02 | 4h | majors ⚠ | 85 | 26% | -0.10R | [-0.44R, +0.27R] | 0.87 | 4/10 | — | — | -0.02R | fail (5) | — |
+| 16 | TEAM-01 | 1h | majors ⚠ | 1975 | 25% | -0.39R | [-0.50R, -0.30R] | 0.61 | 0/10 | — | — | -0.38R | fail (4) | — |
+| 17 | F7-FRESH-ZONE | 4h | majors ⚠ | 25 | 28% | +0.07R | [-0.57R, +0.72R] | 1.09 | 3/10 | 508% | XRP 221% | +0.20R | fail (5) | — |
+| 18 | F3-RANGE-REVERSAL | 4h | majors ⚠ | 66 | 18% | -0.04R | [-0.60R, +0.59R] | 0.95 | 3/10 | — | — | -0.22R | fail (5) | — |
+| 19 | CR-02 | 5m | majors ⚠ | 6774 | 17% | -1.79R | [-1.83R, -1.75R] | 0.06 | 0/10 | — | — | -1.75R | fail (4) | — |
 
 ## Why each strategy fails Stage 1
 
@@ -66,6 +67,7 @@ Generated 2026-12-09T03:58:22.158Z · in-sample window 2019-01-01 → 2024-01-01
 - **F1-LEVEL-PULLBACK**: expectancy +0.098R (need ≥ +0.10R); PF(R) 1.13 (need ≥ 1.25); positive years 2 of 5 (need ≥ 3); largest symbol share 55.9% of net R (BNBUSDT; need ≤ 40%)
 - **F4-FALSE-BREAKOUT**: expectancy +0.022R (need ≥ +0.10R); PF(R) 1.03 (need ≥ 1.25); positive years 2 of 5 (need ≥ 3); largest symbol share 433.6% of net R (ETHUSDT; need ≤ 40%)
 - **F6-COMPRESSION-BO**: trades 187 (need ≥ 200); expectancy +0.096R (need ≥ +0.10R); PF(R) 1.12 (need ≥ 1.25); largest symbol share 127.5% of net R (BTCUSDT; need ≤ 40%)
+- **AT-02**: trades 195 (need ≥ 200); expectancy −0.053R (need ≥ +0.10R); PF(R) 0.87 (need ≥ 1.25); positive years 2 of 5 (need ≥ 3); symbol concentration: no net profit to share out
 - **F8-VOLUME-SIGNAL**: expectancy −0.187R (need ≥ +0.10R); PF(R) 0.77 (need ≥ 1.25); positive years 0 of 5 (need ≥ 3); symbol concentration: no net profit to share out
 - **F10-COUNTER-TREND**: trades 104 (need ≥ 200); expectancy −0.140R (need ≥ +0.10R); PF(R) 0.53 (need ≥ 1.25); positive years 1 of 5 (need ≥ 3); symbol concentration: no net profit to share out
 - **PA-13**: expectancy −0.200R (need ≥ +0.10R); PF(R) 0.73 (need ≥ 1.25); positive years 0 of 5 (need ≥ 3); symbol concentration: no net profit to share out

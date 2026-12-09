@@ -59,6 +59,10 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
 - **AT-01B** (AT-01 rules, 10 slots; a new pre-registered trial), R-0023: **PASS in-sample**, the first strategy ever. 257 trades, +0.419R, PF 2.03, placebo rank 100, every robustness gate.
   - Then **OOS (R-0024): FAIL**, −0.076R over 90 trades. 2025 H1 made −10.6R; altcoins −12.8R against BTC/ETH +6.0R.
   - The edge depended on the 2020–21 altcoin regime. Dead under the protocol, with no tuned rescue.
+- **AT-02** (own; AT-01 mirrored to the short side, 10 slots, pre-registered with a funding stress and a delisting check), R-0025: **FAIL in-sample**. 195 trades, **−0.053R**, PF 0.87, placebo rank 79.
+  - Only 2 of 5 years were positive: 2022 +17.0R and 2023 +8.2R, against 2019 −11.4R, 2020 −8.7R and 2021 −15.5R (0 of 21 trades won).
+  - Crypto downtrends bounce hard, so the shorts rarely ran: the average win was +0.84R.
+  - Dead. No OOS run, and no AT-02B.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

@@ -206,3 +206,32 @@ The engine flatters shorts in two ways that do not affect longs. AT-02 needs bot
 - **Short squeezes.** Squeezes can gap through a stop. The engine fills a gapped stop at the open, plus 10 bps.
 - **Few OOS trades expected.** The out-of-sample window (2024-01 → 2025-06) was mostly a bull market, so it will have few short signals.
 - **What happens next.** If AT-02 passes in-sample, OOS runs once with the same settings. If it fails, there is no AT-02B tuned toward the bar.
+
+### Result, in-sample (R-0025, 2026-12-09): FAIL. AT-02 is dead.
+
+195 trades, **−0.053R** per trade (95% CI −0.17 to +0.08), PF 0.87. It failed the trade count, expectancy, profit factor, year, neighbourhood, cost and placebo gates. The placebo rank was 79, below the random-entry p95.
+
+| Year | Trades | Net R | Win rate |
+| --- | --- | --- | --- |
+| 2019 | 40 | −11.4R | 33% |
+| 2020 | 37 | −8.7R | 41% |
+| 2021 | 21 | −15.5R | 0% |
+| 2022 | 50 | +17.0R | 54% |
+| 2023 | 47 | +8.2R | 53% |
+
+**The two short checks:** after the funding stress, expectancy is −0.095R. Without exit-reason `end` trades it is −0.052R; only one trade, BCHABC in 2019, ended that way. So neither engine gap flattered this result: it is negative before them.
+
+**Why it fails (descriptive, not used for tuning):**
+
+- **Shorts rarely ran.** The win rate is 41%, but the average win is only +0.84R against an average loss of −0.67R, so it needs about 45% to break even.
+  - Only 38% of trades ever reached +1R in open profit.
+  - 175 of 195 trades ended on the trailing stop.
+  - Crypto downtrends bounce hard, so a trail 3 ATR above the close gets hit in the first relief rally.
+- **2021 shows the danger.** That year had sharp mid-cycle crashes inside a bull market. All 21 shorts lost.
+- **The edge appeared only in the 2022 bear year and its 2023 tail.** That fits the earlier pattern (F1, F4, F5): on crypto, the short side of the same rule is weaker than the long side.
+
+**Lessons:**
+
+1. Mirroring a long trend system does not give a short edge on crypto, so the paper bots stay long only.
+2. In a bear market, being flat is the result. Without a tested short edge, waiting is the honest position.
+3. As pre-registered: no OOS run, and no AT-02B tuned toward the bar.

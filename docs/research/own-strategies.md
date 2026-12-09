@@ -605,3 +605,23 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - AT-06 stays FAIL, and there is no AT-06B tuned toward the bar.
 - A corrected version would be a new, separately registered trial, with this result disclosed. The correction is to resize both legs back to 5% every Monday (with costs), which keeps the size fixed and the 1× short far from liquidation.
 - Whether to run it is the user's decision, because its designer has now seen AT-06's in-sample results.
+
+---
+
+## AT-07: funding-rate carry with weekly resizing (AT-06 with the sizing flaw fixed)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-07@binance-top30-pit.json`](specs/AT-07@binance-top30-pit.json), before any AT-07 run. It is a new trial. The user approved it after AT-06's in-sample result was reported.
+
+**What changes from AT-06.** Only two things; the signal, thresholds, lookback, slots, size, costs, windows and gates are unchanged.
+
+- **Weekly resize:** every Monday open, both legs of each held position are traded back to 5% of the starting equity, with fees and slippage on the traded amount. The size stays fixed, so the result measures carry, not price drift.
+- **Liquidation gate:** fails at every stage. A position-day counts as liquidated when the perp high reaches 1.8× its last entry or resize price, which is near where a 1× short is liquidated. Any such day fails the run.
+
+**Seen before registering (from AT-06, same data and window):**
+
+- Net +$9,493, almost all of it from drifting size.
+- By year: 2020 +$1,534 · 2021 +$7,416 · 2022 +$37 · 2023 +$506.
+- The top coins rose a lot while held.
+- So 2021 dominates, and 2022–2023 were weak. That is why the years and concentration gates are the likely hard ones.
+
+**Expected before the run:** roughly 3–6% a year on the account. A FAIL is a real possibility, and if it fails there is no AT-07B.

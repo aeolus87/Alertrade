@@ -57,6 +57,22 @@ export interface CarryCosts {
   slippageBps: number
 }
 
+/**
+ * How a held position is managed (AT-07 onward). AT-06 was registered without these: quantity
+ * fixed at entry and liquidation only reported.
+ */
+export interface CarryMechanics {
+  /** Every Monday open, resize both legs back to the target notional (costs on the trades). */
+  resizeWeekly: boolean
+  /**
+   * A 1× short is liquidated when the perp trades at this multiple of its last entry/resize price
+   * (null: not modelled). Counted per position-day; the validation fails on any.
+   */
+  liquidationMultiple: number | null
+}
+
+export const NO_MECHANICS: CarryMechanics = { resizeWeekly: false, liquidationMultiple: null }
+
 export const CARRY_DEFAULT_COSTS: CarryCosts = { spotFeePct: 0.1, perpFeePct: 0.05, slippageBps: 5 }
 
 /** |perp / (mult × spot) − 1| above this on the decision close means the two series disagree. */
@@ -190,8 +206,12 @@ export interface PositionResult {
   perpPnl: number
   fees: number
   net: number
-  /** Days the perp traded at ≥ 1.8× the entry fill (a 1× short would be near liquidation). */
+  /** Days the perp traded at ≥ 1.8× its reference price (entry, or last resize). */
   liquidationRiskDays: number
+  /** Days at or past the liquidation multiple (only when modelled). */
+  liquidations: number
+  /** Fees and slippage of the weekly resizes (included in `fees`). */
+  resizeCosts: number
 }
 
 /** Daily P&L of one position, in $, on a fixed notional of positionPct% of initial equity. */
@@ -201,6 +221,7 @@ export function positionPath(
   notional: number,
   costs: CarryCosts,
   endDay: number,
+  mech: CarryMechanics = NO_MECHANICS,
 ): PositionResult {
   const slip = costs.slippageBps / 10_000
   const fs = costs.spotFeePct / 100
@@ -210,8 +231,11 @@ export function positionPath(
   const pOpen = (coin.perpBars.get(e) as Candle).open
   const fillS = sOpen * (1 + slip)
   const fillP = pOpen * (1 - slip)
-  const qtyS = notional / fillS
-  const qtyP = notional / fillP
+  let qtyS = notional / fillS
+  let qtyP = notional / fillP
+  let refP = fillP
+  let liquidations = 0
+  let resizeCosts = 0
   const daily = new Map<number, number>()
   let markS = fillS
   let markP = fillP
@@ -228,6 +252,26 @@ export function positionPath(
   for (let d = e; d <= last; d++) {
     const s = coin.spot.get(d)
     const p = coin.perpBars.get(d)
+    if (mech.resizeWeekly && d > e && isMonday(d) && s && p) {
+      // Mark both legs to the open, then trade them back to the target notional.
+      const vs = qtyS * (s.open - markS)
+      const vp = -qtyP * (p.open - markP)
+      spotPnl += vs
+      perpPnl += vp
+      add(d, vs + vp)
+      markS = s.open
+      markP = p.open
+      const nS = notional / s.open
+      const nP = notional / p.open
+      const cost =
+        Math.abs(nS - qtyS) * s.open * (slip + fs) + Math.abs(nP - qtyP) * p.open * (slip + fp)
+      fees += cost
+      resizeCosts += cost
+      add(d, -cost)
+      qtyS = nS
+      qtyP = nP
+      refP = p.open
+    }
     if (s) {
       const v = qtyS * (s.close - markS)
       spotPnl += v
@@ -239,7 +283,10 @@ export function positionPath(
       perpPnl += v
       add(d, v)
       markP = p.close
-      if (p.high >= fillP * 1.8) liq++
+      if (p.high >= refP * 1.8) liq++
+      if (mech.liquidationMultiple !== null && p.high >= refP * mech.liquidationMultiple) {
+        liquidations++
+      }
     }
     const dayEnd = (d + 1) * DAY_MS
     while (fi < coin.funding.length && coin.funding[fi].time < dayEnd) {
@@ -288,6 +335,8 @@ export function positionPath(
     fees,
     net: spotPnl + perpPnl + fundingPnl - fees,
     liquidationRiskDays: liq,
+    liquidations,
+    resizeCosts,
   }
 }
 
@@ -297,6 +346,7 @@ export interface CarryRun {
   startDay: number
   endDay: number
   initialEquity: number
+  mechanics: CarryMechanics
   positions: PositionResult[]
   /** Engine-style equity points at each day's close (time = next day 00:00 UTC). */
   equity: Array<{ time: number; equity: number }>
@@ -308,13 +358,20 @@ export function simulateCarry(
   input: CarryInput,
   params: CarryParams,
   costs: CarryCosts,
-  o: { startDay: number; endDay: number; initialEquity: number; plan?: PlannedPosition[] },
+  o: {
+    startDay: number
+    endDay: number
+    initialEquity: number
+    plan?: PlannedPosition[]
+    mechanics?: CarryMechanics
+  },
 ): CarryRun {
+  const mechanics = o.mechanics ?? NO_MECHANICS
   const plan = o.plan ?? decidePositions(input, params, o.startDay, o.endDay)
   const byKey = new Map(input.coins.map((c) => [c.key, c]))
   const notional = (params.positionPct / 100) * o.initialEquity
   const positions = plan.map((p) =>
-    positionPath(byKey.get(p.key) as CarryCoin, p, notional, costs, o.endDay),
+    positionPath(byKey.get(p.key) as CarryCoin, p, notional, costs, o.endDay, mechanics),
   )
   const n = o.endDay - o.startDay
   const pnl = new Float64Array(n)
@@ -336,6 +393,7 @@ export function simulateCarry(
     startDay: o.startDay,
     endDay: o.endDay,
     initialEquity: o.initialEquity,
+    mechanics,
     positions,
     equity,
     openCount,

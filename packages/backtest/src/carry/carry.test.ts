@@ -217,3 +217,54 @@ describe('simulateCarry and placebo', () => {
     expect([...a]).toStrictEqual([...a].sort((x, y) => x - y))
   })
 })
+
+describe('AT-07 mechanics: weekly resize and liquidation', () => {
+  const RESIZE = { resizeWeekly: true, liquidationMultiple: 1.8 }
+  const plan = { entryDay: D0 + 14, exitDay: D0 + 63, exitReason: 'signal' as const, signalPct: 0 }
+
+  it('keeps the size fixed: funding stays near notional × rate while the price doubles', () => {
+    const c = coin('UP', { price: (d) => 100 * (1 + d / 30), rate: () => 0.0001 })
+    const drift = positionPath(c, plan, 500, FREE, D0 + 70)
+    const fixed = positionPath(c, plan, 500, FREE, D0 + 70, RESIZE)
+    const settlements = 49 * 3 - 1
+    // Without resizing the notional grows with the price (entry 147 → exit 310).
+    expect(drift.fundingPnl).toBeGreaterThan(500 * 0.0001 * settlements * 1.4)
+    // With it, each week's notional restarts at 500; only the drift inside a week remains (the
+    // price rises 16% → 8% a week here, so ~4–8% on average).
+    expect(fixed.fundingPnl).toBeGreaterThan(500 * 0.0001 * settlements)
+    expect(fixed.fundingPnl).toBeLessThan(500 * 0.0001 * settlements * 1.1)
+    expect(fixed.spotPnl + fixed.perpPnl).toBeCloseTo(0, 6)
+    expect(fixed.resizeCosts).toBe(0)
+    expect(drift.liquidationRiskDays).toBeGreaterThan(0) // ×2.1 since entry
+    expect(fixed.liquidationRiskDays).toBe(0)
+    expect(fixed.liquidations).toBe(0)
+  })
+
+  it('charges fees and slippage on the resize trades', () => {
+    const c = coin('UP', { price: (d) => 100 * (1 + d / 30), rate: () => 0 })
+    const costs: CarryCosts = { spotFeePct: 0.1, perpFeePct: 0.05, slippageBps: 5 }
+    const r = positionPath(c, plan, 500, costs, D0 + 70, RESIZE)
+    expect(r.resizeCosts).toBeGreaterThan(0)
+    expect(r.fees).toBeGreaterThan(r.resizeCosts)
+    const flat = positionPath(coin('FLAT', { rate: () => 0 }), plan, 500, costs, D0 + 70, RESIZE)
+    // Flat prices: only the entry slippage is trued up (500 × 5 bps of quantity, at cost).
+    expect(flat.resizeCosts).toBeLessThan(0.01)
+  })
+
+  it('counts a liquidation when the perp jumps past the multiple within a week', () => {
+    const c = coin('PUMP', { price: (d) => (d < 30 ? 100 : 200), rate: () => 0.0001 })
+    const r = positionPath(c, plan, 500, FREE, D0 + 70, RESIZE)
+    // Position-days at or past 1.8× the reference (100): days 30–34, until the Monday-35 resize.
+    expect(r.liquidations).toBe(5)
+  })
+
+  it('without mechanics the result is unchanged (AT-06 reproduces)', () => {
+    const c = coin('UP', { price: (d) => 100 * (1 + d / 30), rate: () => 0.0001 })
+    const a = positionPath(c, plan, 500, FREE, D0 + 70)
+    const b = positionPath(c, plan, 500, FREE, D0 + 70, {
+      resizeWeekly: false,
+      liquidationMultiple: null,
+    })
+    expect(b).toStrictEqual(a)
+  })
+})

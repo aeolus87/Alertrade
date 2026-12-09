@@ -31,6 +31,7 @@ import {
   simulateCarry,
   type CarryCosts,
   type CarryInput,
+  type CarryMechanics,
   type CarryParams,
   type CarryRun,
   type PlannedPosition,
@@ -59,6 +60,8 @@ export interface CarrySummary {
   avgOpen: number
   timeInMarket: number
   liquidationRiskDays: number
+  liquidations: number
+  resizeCosts: number
   exitReasons: Record<string, number>
   byYear: Array<{ year: number; net: number; positions: number }>
   byListing: Array<{ key: string; net: number; positions: number; fundingPnl: number }>
@@ -85,6 +88,8 @@ export function summarise(run: CarryRun, analysis: RunAnalysis): CarrySummary {
   let basis = 0
   let fees = 0
   let liq = 0
+  let liquidations = 0
+  let resizeCosts = 0
   for (const p of run.positions) {
     const row = byListing.get(p.key) ?? { net: 0, positions: 0, fundingPnl: 0 }
     row.net += p.net
@@ -96,6 +101,8 @@ export function summarise(run: CarryRun, analysis: RunAnalysis): CarrySummary {
     basis += p.spotPnl + p.perpPnl
     fees += p.fees
     liq += p.liquidationRiskDays
+    liquidations += p.liquidations
+    resizeCosts += p.resizeCosts
   }
   const n = run.openCount.length
   return {
@@ -108,6 +115,8 @@ export function summarise(run: CarryRun, analysis: RunAnalysis): CarrySummary {
     avgOpen: n ? run.openCount.reduce((a, b) => a + b, 0) / n : 0,
     timeInMarket: n ? run.openCount.filter((c) => c > 0).length / n : 0,
     liquidationRiskDays: liq,
+    liquidations,
+    resizeCosts,
     exitReasons,
     byYear: [...byYear.entries()]
       .map(([year, r]) => ({ year, ...r }))
@@ -150,6 +159,7 @@ export function placeboNets(
         notional,
         run.costs,
         run.endDay,
+        run.mechanics,
       ).net
     }
     out[r] = total
@@ -201,6 +211,8 @@ export function validateCarry(o: {
   /** In-sample annual return of the same params (required for oos / sealed). */
   isAnnualReturnPct?: number
   placeboRuns?: number
+  /** Position management (AT-07 onward); AT-06 ran without. */
+  mechanics?: CarryMechanics
 }): CarryValidation {
   const base = simulateCarry(o.input, o.params, o.costs, o)
   const analysisOf = (r: CarryRun) =>
@@ -353,20 +365,41 @@ export function validateCarry(o: {
     gates.push(carryBootstrapGate(analysis, o.params.positionPct, false))
     gates.push(baselinesGate(o.benchmarks.length ? analysis : null, false))
   }
-  gates.push(
-    gate(
-      'info-liquidation',
-      'Perp short near liquidation (1× margin)',
-      'info',
-      { days: summary.liquidationRiskDays },
-      'reported: days a held perp traded at ≥ 1.8× its entry fill',
-      [
-        summary.liquidationRiskDays === 0
-          ? 'none'
-          : `${summary.liquidationRiskDays} position-days; a 1× short would need more margin there`,
-      ],
-    ),
-  )
+  const mech = base.mechanics
+  if (mech.liquidationMultiple !== null) {
+    gates.push(
+      gate(
+        'C5-liquidation',
+        'No perp short liquidated (1× margin)',
+        summary.liquidations === 0 ? 'pass' : 'fail',
+        { liquidations: summary.liquidations, multiple: mech.liquidationMultiple },
+        `no position-day with the perp high ≥ ${mech.liquidationMultiple}× its last entry or weekly-resize price (gated at every stage)`,
+        [
+          summary.liquidations === 0
+            ? 'none'
+            : `${summary.liquidations} position-days at or past the liquidation price`,
+          mech.resizeWeekly
+            ? `weekly resizes cost ${summary.resizeCosts.toFixed(0)} $ (in the fees)`
+            : 'no resizing',
+        ],
+      ),
+    )
+  }
+  if (mech.liquidationMultiple === null)
+    gates.push(
+      gate(
+        'info-liquidation',
+        'Perp short near liquidation (1× margin)',
+        'info',
+        { days: summary.liquidationRiskDays },
+        'reported: days a held perp traded at ≥ 1.8× its entry (or last resize) price',
+        [
+          summary.liquidationRiskDays === 0
+            ? 'none'
+            : `${summary.liquidationRiskDays} position-days; a 1× short would need more margin there`,
+        ],
+      ),
+    )
   const reasons = gates
     .filter((g) => g.status === 'fail' || (g.status === 'not-testable' && g.id !== '7-baselines'))
     .map((g) => `${g.id} ${g.name}: ${g.status}`)

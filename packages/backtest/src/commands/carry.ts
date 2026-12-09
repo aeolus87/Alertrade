@@ -1,9 +1,9 @@
 /**
- * pnpm backtest carry --stage is|oos|sealed [--unseal] [--force] [--placebo-runs n]
+ * pnpm backtest carry --id AT-06|AT-07 --stage is|oos|sealed [--unseal] [--force] [--placebo-runs n]
  *
- * Validates the pre-registered funding-carry strategy AT-06 (long spot + short perpetual) on the
- * point-in-time universe. Parameters, costs and windows come only from the committed spec
- * docs/research/specs/AT-06@binance-top30-pit.json; the run refuses an uncommitted or edited
+ * Validates a pre-registered funding-carry strategy (long spot + short perpetual) on the
+ * point-in-time universe. Parameters, mechanics, costs and windows come only from the committed
+ * spec docs/research/specs/<id>@binance-top30-pit.json; the run refuses an uncommitted or edited
  * spec unless --force (logged). OOS needs an in-sample pass on file and the sealed window needs
  * an OOS pass plus --unseal, once per parameter set. Every run is appended to REGISTER.md.
  */
@@ -12,7 +12,13 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCarryInput } from '../carry/data.js'
-import { DAY_MS, type CarryCosts, type CarryParams } from '../carry/simulate.js'
+import {
+  DAY_MS,
+  NO_MECHANICS,
+  type CarryCosts,
+  type CarryMechanics,
+  type CarryParams,
+} from '../carry/simulate.js'
 import { validateCarry, type CarryStage, type CarryValidation } from '../carry/validate.js'
 import { loadBenchmarks } from '../portfolio/analyse.js'
 import { resolveResultsDir, runTimestamp } from '../report/write.js'
@@ -25,9 +31,9 @@ import { hypothesisRow, today, UNSEALED_MARKER } from '../validate/register-rows
 import { assertUnsealAllowed } from '../validate/sealed.js'
 import { resolveSpecsDir } from '../validate/specs.js'
 
-const ID = 'AT-06'
-const USAGE = `Usage: pnpm backtest carry --stage is|oos|sealed [--unseal] [--force] [--placebo-runs <n>]
-                           [--out <dir>] [--specs-dir <dir>] [--register <file>]`
+const CARRY_IDS = ['AT-06', 'AT-07']
+const USAGE = `Usage: pnpm backtest carry --id ${CARRY_IDS.join('|')} --stage is|oos|sealed [--unseal] [--force]
+                           [--placebo-runs <n>] [--out <dir>] [--specs-dir <dir>] [--register <file>]`
 
 export interface CarrySpec {
   id: string
@@ -36,6 +42,8 @@ export interface CarrySpec {
   family: string
   hypothesis: string
   params: CarryParams
+  /** Absent for AT-06 (registered before these existed). */
+  mechanics?: CarryMechanics
   costs: CarryCosts
   initialEquity: number
   windows: { is: [string, string]; oos: [string, string]; sealed: [string, string | null] }
@@ -63,10 +71,11 @@ function specCommitted(file: string): { ok: boolean; why: string } {
 
 async function latestPass(
   resultsDir: string,
+  id: string,
   stage: CarryStage,
   hash: string,
 ): Promise<string | null> {
-  const dir = path.join(resultsDir, ID)
+  const dir = path.join(resultsDir, id)
   let names: string[]
   try {
     names = (await readdir(dir))
@@ -82,7 +91,7 @@ async function latestPass(
         verdict: string
         paramHash: string
       }
-      if (r.paramHash === hash && r.verdict.startsWith('PASS')) return path.join(ID, n)
+      if (r.paramHash === hash && r.verdict.startsWith('PASS')) return path.join(id, n)
     } catch {
       // partial result
     }
@@ -98,14 +107,14 @@ export function carryMarkdown(
   const s = v.summary
   const a = v.analysis.stats
   const L: string[] = []
-  L.push(`# ${ID} carry validation, ${v.stage} (${meta.window[0]} → ${meta.window[1]})`)
+  L.push(`# ${spec.id} carry validation, ${v.stage} (${meta.window[0]} → ${meta.window[1]})`)
   L.push('')
   L.push(
     `**Verdict: ${v.verdict}**${v.reasons.length ? ` — blocking: ${v.reasons.join('; ')}` : ''}`,
   )
   L.push('')
   L.push(
-    `\`${meta.command}\` · params ${JSON.stringify(spec.params)} · costs ${JSON.stringify(spec.costs)}`,
+    `\`${meta.command}\` · params ${JSON.stringify(spec.params)} · mechanics ${JSON.stringify(spec.mechanics ?? NO_MECHANICS)} · costs ${JSON.stringify(spec.costs)}`,
   )
   for (const n of meta.notes) L.push(`- ${n}`)
   L.push('')
@@ -157,6 +166,7 @@ export async function run(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
     options: {
+      id: { type: 'string' },
       stage: { type: 'string' },
       unseal: { type: 'boolean' },
       force: { type: 'boolean' },
@@ -167,16 +177,19 @@ export async function run(args: string[]): Promise<void> {
       help: { type: 'boolean', short: 'h' },
     },
   })
-  if (values.help || !values.stage) {
+  if (values.help || !values.stage || !values.id) {
     console.log(USAGE)
     return
   }
   const stage = values.stage as CarryStage
   if (!['is', 'oos', 'sealed'].includes(stage)) throw new Error('--stage must be is, oos or sealed')
+  const ID = values.id
+  if (!CARRY_IDS.includes(ID)) throw new Error(`--id must be one of ${CARRY_IDS.join(', ')}`)
   const specPath = path.join(resolveSpecsDir(values['specs-dir']), `${ID}@${UNIVERSE_ID}.json`)
   const spec = JSON.parse(await readFile(specPath, 'utf8')) as CarrySpec
   if (spec.id !== ID || spec.kind !== 'carry')
     throw new Error(`${specPath} is not the ${ID} carry spec`)
+  const mechanics = spec.mechanics ?? NO_MECHANICS
   const notes: string[] = []
   const committed = specCommitted(specPath)
   if (!committed.ok) {
@@ -187,9 +200,18 @@ export async function run(args: string[]): Promise<void> {
 
   const resultsDir = resolveResultsDir(values.out)
   const registerPath = resolveRegisterPath(values.register)
-  const hash = paramHash({ ...spec.params })
+  // AT-06's hash covers its params only (no mechanics existed when it ran).
+  const hash = paramHash(
+    spec.mechanics
+      ? {
+          ...spec.params,
+          resizeWeekly: spec.mechanics.resizeWeekly,
+          liquidationMultiple: spec.mechanics.liquidationMultiple ?? 'none',
+        }
+      : { ...spec.params },
+  )
   if (stage !== 'is') {
-    const prev = await latestPass(resultsDir, stage === 'oos' ? 'is' : 'oos', hash)
+    const prev = await latestPass(resultsDir, ID, stage === 'oos' ? 'is' : 'oos', hash)
     if (!prev) {
       if (!values.force) {
         throw new Error(
@@ -245,6 +267,7 @@ export async function run(args: string[]): Promise<void> {
       initialEquity: spec.initialEquity,
       benchmarks: isBench,
       placeboRuns: 1,
+      mechanics,
     }).summary.annualReturnPct
     notes.push(`in-sample annual return measured now: ${pct(isAnnual)}`)
   }
@@ -266,6 +289,7 @@ export async function run(args: string[]): Promise<void> {
     benchmarks,
     isAnnualReturnPct: isAnnual,
     placeboRuns: runs,
+    mechanics,
   })
   notes.push(loaded.dataNote)
   if (loaded.noPerp.length) notes.push(`no perp data: ${loaded.noPerp.join(', ')}`)
@@ -292,7 +316,7 @@ export async function run(args: string[]): Promise<void> {
       hypothesisRow({
         id: ID,
         registered: spec.registered,
-        specFile: `specs/${ID}@${UNIVERSE_ID}.json (source own-strategies.md#at-06)`,
+        specFile: `specs/${ID}@${UNIVERSE_ID}.json (source own-strategies.md#${ID.toLowerCase()})`,
         family: spec.family,
         hypothesis: spec.hypothesis,
         passBars: 'yes: carry gates, in the spec',

@@ -1,0 +1,86 @@
+{
+  "id": "AT-07",
+  "kind": "carry",
+  "registered": "2026-12-09",
+  "family": "carry",
+  "hypothesis": "The AT-06 funding-carry book with its sizing flaw fixed: on binance-top30-pit, long spot + short Binance USDⓈ-M perpetual of the same coin, enter on a Monday open when the trailing 14-day funding, annualised, is above 10%, exit on a Monday open when it is at or below 0%, at most 10 coins ranked by funding, and every Monday open both legs of every held position are traded back to 5% of starting equity each (costs charged), so the size stays fixed. Net of fees, slippage, resize costs and basis moves it passes the AT-06 carry gates in-sample 2020-01 to 2024-01 plus a liquidation gate (no position-day with the perp high >= 1.8x its last entry or resize price, at every stage). Then, only after each step passes: OOS 2024-01 to 2025-06 once (annual > 0 and >= 50% of in-sample), the sealed holdout from 2025-06-01 once.",
+  "source": "AT-06 (own-strategies.md#at-06) with the sizing flaw found in its in-sample run fixed; funding carry from docs/research/sources/external-bots-and-literature.md",
+  "market": {
+    "universe": "binance-top30-pit (point-in-time quarterly membership, spot listing keys)",
+    "spot": "binance spot daily candles (data/candles/binance)",
+    "perp": "Binance USDⓈ-M perpetual daily klines and funding history from data.binance.vision monthly archives (data/perp, data/funding); the perpetual is the spot symbol, else its 1000x contract",
+    "entryGate": "the spot listing is a universe member at the decision close (exits are not gated by membership)"
+  },
+  "rules": [
+    "Decision at each Sunday close (Monday 00:00 UTC); fills at the Monday open of both legs.",
+    "Signal: sum of funding rates settled in [t - 14 days, t), strictly before the decision time, x 365 / 14, in %. Needs settlements on >= 13 distinct days, else no signal.",
+    "Exit a held coin when its signal is <= 0% or missing (funding stopped). If either leg has no Monday bar, it closes at the last closes (stale exit). Missing bars alone never force an exit.",
+    "Enter coins not held whose signal is > 10%, with Sunday and Monday bars on both legs and |perp / (mult x spot) - 1| <= 20% at the Sunday close, highest signal first (ties by key), until 10 are held.",
+    "Each position: buy spot and short the perpetual, each with notional 5% of the starting equity (10,000). Every Monday open while held (not the entry Monday), both legs are marked to the open and traded back to 5% each; the traded quantity pays the leg's fee plus 5 bps slippage. Moving collateral between the spot and futures wallets is assumed free and instant (Binance internal transfers are free).",
+    "Funding: a held short receives qty x perp close of that day x rate for every settlement strictly between the entry open and the exit open (the settlements at those two instants are excluded, conservatively).",
+    "Liquidation: a 1x short with margin equal to its notional at the last entry or resize is treated as liquidated on any day the perp high reaches 1.8x that price (Binance's 1x liquidation is near 1.9-2x after maintenance margin; 1.8 is conservative). Any such position-day fails the run; it is not simulated further.",
+    "Fills: spot taker 0.1%, perp taker 0.05%, 5 bps slippage on each of the four fills. Idle capital earns nothing. Positions open at the window end close at the last close."
+  ],
+  "params": {
+    "lookbackDays": 14,
+    "entryAnnualPct": 10,
+    "exitAnnualPct": 0,
+    "maxPositions": 10,
+    "positionPct": 5
+  },
+  "mechanics": {
+    "resizeWeekly": true,
+    "liquidationMultiple": 1.8
+  },
+  "costs": {
+    "spotFeePct": 0.1,
+    "perpFeePct": 0.05,
+    "slippageBps": 5
+  },
+  "initialEquity": 10000,
+  "windows": {
+    "is": [
+      "2020-01-01",
+      "2024-01-01"
+    ],
+    "oos": [
+      "2024-01-01",
+      "2025-06-01"
+    ],
+    "sealed": [
+      "2025-06-01",
+      null
+    ]
+  },
+  "gates": {
+    "is": {
+      "C1-sample": ">= 50 positions",
+      "C1-return": "annual net return > 0 (fixed size, % of starting equity)",
+      "C1-years": ">= 3 of 4 calendar years net positive",
+      "C1-concentration": "top listing <= 40% of net profit",
+      "C2a-neighbourhood": "lookbackDays 11/17, entryAnnualPct 8/12, maxPositions 8/12: every neighbour keeps >= 70% of the base annual return (exitAnnualPct is 0 and positionPct only scales size: not perturbed)",
+      "C2b-costs-x2": "annual net return > 0 with fees and slippage doubled",
+      "2f-equity-bootstrap": "block bootstrap of daily account returns (2,000 paths, mean block 20 days, seed 42): p95 max drawdown < 30%",
+      "C3-placebo": "net P&L above the 95th percentile of 1,000 runs (seed 42) holding the same carry, with the same weekly resizing, on random eligible coins over the same entry and exit days",
+      "7-baselines": "account Sharpe (daily x sqrt 365) above BTC buy-and-hold, BTC above its 200-day average and equal weight of the universe over the same window, same spot costs",
+      "C5-liquidation": "no position-day with the perp high >= 1.8x its last entry or weekly-resize price"
+    },
+    "oos": {
+      "C4-oos": "annual net return > 0 and >= 50% of the in-sample annual return; 2f and 7 reported",
+      "C5-liquidation": "same, gated"
+    },
+    "sealed": {
+      "C6-sealed": "same as OOS, once per parameter set with --unseal; the window ends at the first day of the current month (the archive has complete months only)",
+      "C5-liquidation": "same, gated"
+    }
+  },
+  "disclosures": [
+    "New trial; counts toward the trial total. It exists because AT-06's registered rule let notional drift with price (R-0031). Approved by the user on 2026-12-09 after AT-06's in-sample result was reported.",
+    "Seen before registering, from AT-06's in-sample run on the same data, parameters and window: net +$9,493 on $10,000, by year 2020 +$1,534, 2021 +$7,416, 2022 +$37, 2023 +$506; the top contributors were ETH (one position held 749 days through an 18.8x rise), ATOM, ALGO, BAT, DASH, all of them coins whose price rose a lot while held; the placebo failed (median random-coin carry $10,801). That result is mostly price drift multiplying funding, so it says little about carry at fixed size, but it does show 2021 dominates and 2022-2023 were weak.",
+    "Nothing else changes from AT-06: same signal, thresholds, lookback, slots, size, costs, windows and gates. The only additions are the weekly resize and the liquidation gate. No parameter was chosen after seeing AT-06's results.",
+    "Expected before the run: roughly 3-6% a year on the account, most of it from 2021, so C1-years (>= 3 of 4 positive) and C1-concentration are the likely hard gates.",
+    "The funding archive starts 2020-01, so the in-sample window is 2020-2023 (four years).",
+    "Not modelled: interest on idle stablecoins, exchange failure (a real risk for any carry book), funding-rate caps changing over time beyond what the archive records.",
+    "If any step fails there is no AT-07B tuned toward the bar."
+  ]
+}

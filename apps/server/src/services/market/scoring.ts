@@ -1,19 +1,30 @@
 import {
   analyzeMtfStructure,
   analyzeFvgs,
+  analyzeVolume,
   buildMarketConfidence,
+  computeEntryScore,
   CONFIDENCE_CACHE_TTL_MS,
   confidenceToLevel,
+  detectFallingKnife,
+  detectRsiDivergence,
   detectSetups,
   detectTrend,
+  divergenceSetupTags,
+  fallingKnifeSetupTag,
   findSwingPoints,
+  SETUP_LABELS,
+  volumeConfirmsEntry,
+  volumeStrengthBonus,
   type Candle,
   type ConfidenceBreakdown,
+  type MarketSignals,
   type MarketStructure,
   type MarketTrend,
   type SetupTag,
 } from '@alertrade/core'
 import { fetchKlines } from '../../exchanges/mexc/client.js'
+import { getNewsRisk, type NewsRiskResult } from '../news/index.js'
 
 const scoreCache = new Map<string, { data: MtfMarketScore; expiresAt: number }>()
 const listScoreCache = new Map<string, { data: ListMarketScore; expiresAt: number }>()
@@ -54,7 +65,38 @@ export type MtfMarketScore = {
   confidenceLevel: ReturnType<typeof confidenceToLevel>
   confidenceBreakdown: ConfidenceBreakdown
   setups: SetupTag[]
+  signals: MarketSignals
+  newsRisk: NewsRiskResult
+  entryScore: number
   confidenceUpdatedAt: string
+}
+
+function nearestSupportBelow(structure: MarketStructure, price: number): number | null {
+  const mids = [structure.majorSupport, structure.midSupport, structure.minorSupport]
+    .filter((z): z is NonNullable<typeof z> => z !== null)
+    .map((z) => z.mid)
+    .filter((mid) => mid < price)
+  return mids.length ? Math.max(...mids) : null
+}
+
+function appendSignalTags(
+  setups: SetupTag[],
+  signals: MarketSignals,
+  bias: 'long' | 'short',
+): SetupTag[] {
+  const tags = [...setups]
+  const knifeTag = signals.knife ? fallingKnifeSetupTag(signals.knife) : null
+  if (knifeTag) tags.push(knifeTag)
+  if (signals.volume && volumeConfirmsEntry(signals.volume)) {
+    tags.push({ type: 'volume_confirmed', label: SETUP_LABELS.volume_confirmed })
+  }
+  if (signals.divergence) {
+    for (const tag of divergenceSetupTags(signals.divergence)) {
+      if (bias === 'long' && tag.type === 'rsi_bull_div') tags.push(tag)
+      if (bias === 'short' && tag.type === 'rsi_bear_div') tags.push(tag)
+    }
+  }
+  return tags
 }
 
 export async function fetchMtfMarketScore(symbol: string): Promise<MtfMarketScore> {
@@ -71,6 +113,7 @@ export async function fetchMtfMarketScore(symbol: string): Promise<MtfMarketScor
   ])
 
   const mtfLastPrice = candles1h[candles1h.length - 1]?.close ?? 0
+  const volume = analyzeVolume(candles1h)
   const structure = analyzeMtfStructure(
     candles1d,
     candles4h,
@@ -78,6 +121,7 @@ export async function fetchMtfMarketScore(symbol: string): Promise<MtfMarketScor
     mtfLastPrice,
     detectTrend,
     findSwingPoints,
+    volumeStrengthBonus(volume),
   )
   const zones = allZonesFromStructure(structure)
   const fvgs = analyzeFvgs(candles1h, '1h', mtfLastPrice, {
@@ -86,11 +130,24 @@ export async function fetchMtfMarketScore(symbol: string): Promise<MtfMarketScor
     zones,
     requireTrendAlignment: true,
   })
+
+  const knife = detectFallingKnife(candles1h, nearestSupportBelow(structure, mtfLastPrice))
+  const divergence = detectRsiDivergence(candles1h)
+  const newsRisk = await getNewsRisk()
+  const signals: MarketSignals = { volume, knife, divergence, newsRisk: newsRisk.level }
+
   const { confidence, confidenceLevel, confidenceBreakdown } = buildMarketConfidence(
     structure,
     mtfLastPrice,
+    signals,
   )
-  const setups = detectSetups(structure, mtfLastPrice, fvgs)
+
+  const bias: 'long' | 'short' = structure.trend['1d'] === 'bearish' ? 'short' : 'long'
+  const setups = appendSignalTags(detectSetups(structure, mtfLastPrice, fvgs), signals, bias)
+  const entryScore = computeEntryScore(confidence, setups, structure.trend['1d'], {
+    ...signals,
+    trend4h: structure.trend['4h'],
+  })
   const confidenceUpdatedAt = new Date().toISOString()
 
   const result: MtfMarketScore = {
@@ -103,6 +160,9 @@ export async function fetchMtfMarketScore(symbol: string): Promise<MtfMarketScor
     confidenceLevel,
     confidenceBreakdown,
     setups,
+    signals,
+    newsRisk,
+    entryScore,
     confidenceUpdatedAt,
   }
 

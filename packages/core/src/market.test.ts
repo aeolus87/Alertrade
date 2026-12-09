@@ -25,9 +25,7 @@ function makeCandles(prices: number[]): Candle[] {
 
 describe('parseKlines', () => {
   it('parses a valid kline row', () => {
-    const candles = parseKlines([
-      [1700000000000, '100', '110', '90', '105', '1000'],
-    ])
+    const candles = parseKlines([[1700000000000, '100', '110', '90', '105', '1000']])
     expect(candles[0]).toEqual({
       openTime: 1700000000000,
       open: 100,
@@ -59,8 +57,8 @@ describe('findSwingPoints', () => {
 describe('analyzeStructure', () => {
   it('detects bullish trend from rising swings', () => {
     const prices = [
-      100, 102, 104, 106, 108, 110, 108, 106, 104, 102, 100, 102, 104, 106, 108, 110, 112,
-      114, 116, 118, 120, 118, 116, 114, 112, 110, 112, 114, 116, 118, 120, 122, 124, 126,
+      100, 102, 104, 106, 108, 110, 108, 106, 104, 102, 100, 102, 104, 106, 108, 110, 112, 114, 116,
+      118, 120, 118, 116, 114, 112, 110, 112, 114, 116, 118, 120, 122, 124, 126,
     ]
     const structure = analyzeStructure(makeCandles(prices))
     expect(structure.trend['1h']).toBe('bullish')
@@ -71,8 +69,8 @@ describe('analyzeStructure', () => {
 describe('analyzeMtfStructure', () => {
   it('clusters swings into zones with touch counts', () => {
     const prices = [
-      100, 102, 104, 106, 108, 110, 108, 106, 104, 102, 100, 102, 104, 106, 108, 110, 112,
-      114, 116, 118, 120, 118, 116, 114, 112, 110, 112, 114, 116, 118, 120, 122, 124, 126,
+      100, 102, 104, 106, 108, 110, 108, 106, 104, 102, 100, 102, 104, 106, 108, 110, 112, 114, 116,
+      118, 120, 118, 116, 114, 112, 110, 112, 114, 116, 118, 120, 122, 124, 126,
     ]
     const candles = makeCandles(prices)
     const structure = analyzeMtfStructure(
@@ -197,5 +195,44 @@ describe('buildMarketConfidence', () => {
     const legacy = computeConfidence(structure, buildAlerts(structure, lastPrice))
     expect(built.confidence).toBe(legacy)
     expect(built.confidenceBreakdown.total).toBe(legacy)
+  })
+
+  it('surfaces signal factors and lowers confidence on an unconfirmed knife', () => {
+    const structure: MarketStructure = {
+      trend: { '1d': 'bullish', '4h': 'bullish', '1h': 'bullish' },
+      majorSupport: {
+        low: 100,
+        high: 102,
+        mid: 101,
+        timeframe: '1d',
+        touchCount: 3,
+        ageBars: 20,
+        strength: 75,
+        kind: 'support',
+      },
+      majorResistance: null,
+      midSupport: null,
+      midResistance: null,
+      minorSupport: null,
+      minorResistance: null,
+      nearbyZones: [],
+      swings: [],
+    }
+    const base = buildMarketConfidence(structure, 108)
+    const withSignals = buildMarketConfidence(structure, 108, {
+      volume: { relativeVolume: 0.4, level: 'dead', isClimax: false, isDeadVolume: true },
+      knife: {
+        isFallingKnife: true,
+        severity: 'severe',
+        reversalConfirmed: false,
+        consecutiveDownCloses: 6,
+        rangeAtrMultiple: 3,
+        atrBelowSupport: 2,
+      },
+    })
+    expect(withSignals.confidence).toBeLessThan(base.confidence)
+    expect(
+      withSignals.confidenceBreakdown.factors.some((f) => f.label.includes('falling knife')),
+    ).toBe(true)
   })
 })

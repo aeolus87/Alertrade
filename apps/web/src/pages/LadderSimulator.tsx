@@ -5,6 +5,7 @@ import { LadderPriceChart } from '@/components/ladder/LadderPriceChart'
 import { MiniSparkline } from '@/components/ladder/MiniSparkline'
 import { AlertBanner, PageBack, PageHeader, PageShell, Panel, StatCard, StatGrid } from '@/components/ui/page'
 import { fmt, fmtAdaptive, fmtLadderPrice, fmtUsd } from '@/pages/ladder-format'
+import { ladderFieldLabels } from '@/pages/ladder-field-labels'
 import { loadLadderBridge, normalizeBridgePayload, priceToInput, saveLadderBridge } from '@/utils/ladder-bridge-storage'
 import { chipClass, inputClass, panelClass, btnSky, tableCellClass, tableHeadClass, tableRowClass } from '@/utils/ui-classes'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -124,6 +125,8 @@ export default function LadderSimulator() {
     const suggested = bridge?.suggestedMode ?? mode
     return suggested === 'long' ? ['long', 'short'] : ['short', 'long']
   }, [bridge?.suggestedMode, mode])
+
+  const fieldLabels = useMemo(() => ladderFieldLabels(mode), [mode])
 
   const parsed = useMemo(() => {
     const input = {
@@ -267,10 +270,10 @@ export default function LadderSimulator() {
       <Panel>
         <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wide mb-3">Parameters</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <InputField label="Entry range start (bottom)" value={rangeStart} onChange={setRangeStart} />
-          <InputField label="Entry range end (top)" value={rangeEnd} onChange={setRangeEnd} />
-          <InputField label="Stop loss" value={stopLoss} onChange={setStopLoss} />
-          <InputField label="Take profit" value={takeProfit} onChange={setTakeProfit} />
+          <InputField label={fieldLabels.rangeStart} value={rangeStart} onChange={setRangeStart} />
+          <InputField label={fieldLabels.rangeEnd} value={rangeEnd} onChange={setRangeEnd} />
+          <InputField label={fieldLabels.stopLoss} value={stopLoss} onChange={setStopLoss} />
+          <InputField label={fieldLabels.takeProfit} value={takeProfit} onChange={setTakeProfit} />
           <InputField
             label="Total risk if all SL hit (USDT)"
             value={riskBudget}

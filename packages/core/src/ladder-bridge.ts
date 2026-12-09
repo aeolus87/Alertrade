@@ -3,6 +3,7 @@ import type { ChartInterval } from './chart-intervals.js'
 import type { MtfMarketStructure, SrZone } from './market-zones.js'
 import {
   distributeEntryPrices,
+  ladderEntryPrices,
   entryWeights,
   type LadderEntryCount,
   type StrategyMode,
@@ -290,9 +291,10 @@ export function buildEntryRange(
 function weightedAvgEntry(
   rangeStart: number,
   rangeEnd: number,
+  mode: StrategyMode,
   count: LadderEntryCount = DEFAULT_LADDER_ENTRIES,
 ): number {
-  const prices = distributeEntryPrices(rangeStart, rangeEnd, count)
+  const prices = ladderEntryPrices(mode, rangeStart, rangeEnd, count)
   const weights = entryWeights(count)
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
   return prices.reduce((sum, price, index) => sum + price * weights[index], 0) / totalWeight
@@ -327,6 +329,10 @@ function tightenLadderSpan(
   return { rangeStart: lo, rangeEnd: hi }
 }
 
+function minPositivePrice(lastPrice: number): number {
+  return Math.max(lastPrice * 1e-8, 1e-12)
+}
+
 function enforceMinRiskReward(
   mode: StrategyMode,
   rangeStart: number,
@@ -334,17 +340,43 @@ function enforceMinRiskReward(
   stopLoss: number,
   takeProfit: number,
   minRR = 1,
+  lastPrice = rangeEnd,
 ): number {
-  const avgEntry = weightedAvgEntry(rangeStart, rangeEnd)
+  const avgEntry = weightedAvgEntry(rangeStart, rangeEnd, mode)
   const risk = mode === 'short' ? stopLoss - avgEntry : avgEntry - stopLoss
   if (risk <= 0) return takeProfit
 
   if (mode === 'short') {
     const floor = avgEntry - risk * minRR
+    const eps = minPositivePrice(lastPrice)
+    if (floor <= eps || floor >= rangeStart) return takeProfit
     return takeProfit <= floor ? takeProfit : floor
   }
   const floor = avgEntry + risk * minRR
+  if (floor <= rangeEnd) return takeProfit
   return takeProfit >= floor ? takeProfit : floor
+}
+
+function sanitizePrefill(prefill: LadderPrefill, lastPrice: number): LadderPrefill {
+  const eps = minPositivePrice(lastPrice)
+  const lo = Math.min(prefill.rangeStart, prefill.rangeEnd)
+  const hi = Math.max(prefill.rangeStart, prefill.rangeEnd)
+
+  if (prefill.mode === 'long') {
+    const stopLoss = Math.max(
+      eps,
+      Math.min(prefill.stopLoss, lo * (1 - SL_BEYOND_ENTRY_PCT)),
+    )
+    let takeProfit = Math.max(prefill.takeProfit, hi * 1.001)
+    if (takeProfit <= hi) takeProfit = hi * 1.03
+    return { ...prefill, rangeStart: lo, rangeEnd: hi, stopLoss, takeProfit }
+  }
+
+  const stopLoss = Math.max(hi * (1 + SL_BEYOND_ENTRY_PCT), prefill.stopLoss)
+  let takeProfit = Math.max(eps, Math.min(prefill.takeProfit, lo * 0.999))
+  if (takeProfit >= lo) takeProfit = lo * 0.97
+  if (takeProfit <= eps) takeProfit = lo * 0.5
+  return { ...prefill, rangeStart: lo, rangeEnd: hi, stopLoss, takeProfit }
 }
 
 function nearestSupportStrictlyBelow(zones: SrZone[], price: number): SrZone | null {
@@ -459,7 +491,7 @@ function resolveShortTakeProfit(
     tp = support ? support.mid * 0.998 : rangeStart * 0.85
   }
 
-  tp = enforceMinRiskReward('short', rangeStart, rangeEnd, stopLoss, tp, 1)
+  tp = enforceMinRiskReward('short', rangeStart, rangeEnd, stopLoss, tp, 1, lastPrice)
   if (tp >= rangeStart) tp = rangeStart * 0.97
   return tp
 }
@@ -506,7 +538,7 @@ function resolveLongTakeProfit(
     tp = resistance ? resistance.mid * 1.002 : rangeEnd * 1.15
   }
 
-  tp = enforceMinRiskReward('long', rangeStart, rangeEnd, stopLoss, tp, 1)
+  tp = enforceMinRiskReward('long', rangeStart, rangeEnd, stopLoss, tp, 1, lastPrice)
   if (tp <= rangeEnd) tp = rangeEnd * 1.03
   return tp
 }
@@ -588,6 +620,7 @@ function decoupleAlternateLevels(
   prefill: LadderPrefill,
   suggested: LadderPrefill,
   zones: SrZone[],
+  lastPrice: number,
 ): { stopLoss: number; takeProfit: number } {
   let { stopLoss, takeProfit } = prefill
 
@@ -611,7 +644,8 @@ function decoupleAlternateLevels(
       const outer = zones
         .filter((z) => z.kind === 'support' && z.high < suggested.takeProfit)
         .sort((a, b) => b.mid - a.mid)[0]
-      stopLoss = outer ? outer.low * 0.995 : maxSl
+      const zoneSl = outer ? outer.low * 0.995 : maxSl
+      stopLoss = Math.max(minPositivePrice(lastPrice), zoneSl, maxSl)
     }
 
     const minTp = suggested.stopLoss * (1 + ALTERNATE_MIN_SEP_PCT)
@@ -623,10 +657,11 @@ function decoupleAlternateLevels(
     }
   }
 
+  const avgEntry = weightedAvgEntry(prefill.rangeStart, prefill.rangeEnd, mode)
   if (mode === 'short') {
-    stopLoss = Math.max(stopLoss, weightedAvgEntry(prefill.rangeStart, prefill.rangeEnd) * 1.001)
+    stopLoss = Math.max(stopLoss, avgEntry * 1.001)
   } else {
-    stopLoss = Math.min(stopLoss, weightedAvgEntry(prefill.rangeStart, prefill.rangeEnd) * 0.999)
+    stopLoss = Math.min(stopLoss, avgEntry * 0.999)
   }
 
   takeProfit = enforceMinRiskReward(
@@ -636,6 +671,7 @@ function decoupleAlternateLevels(
     stopLoss,
     takeProfit,
     1,
+    lastPrice,
   )
 
   if (mode === 'short' && takeProfit >= prefill.rangeStart) {
@@ -737,7 +773,7 @@ export function buildLadderPrefillForMode(
     context.suggestedPrefill != null
 
   if (isAlternate) {
-    const decoupled = decoupleAlternateLevels(mode, prefill, context.suggestedPrefill!, zones)
+    const decoupled = decoupleAlternateLevels(mode, prefill, context.suggestedPrefill!, zones, lastPrice)
     prefill = { ...prefill, ...decoupled }
     structureWarnings.push(
       'Alternate setup uses outer zone targets — not mirrored from the suggested trade.',
@@ -749,6 +785,8 @@ export function buildLadderPrefillForMode(
   } else {
     prefill = { ...prefill, stopLoss: ensureShortStopAboveEntries(prefill.rangeEnd, prefill.stopLoss) }
   }
+
+  prefill = sanitizePrefill(prefill, lastPrice)
 
   return { prefill, structureWarnings }
 }

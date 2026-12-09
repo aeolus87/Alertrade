@@ -14,9 +14,11 @@ export { clearScoringCache } from './scoring.js'
 
 import { clearMarketCache } from '../../exchanges/mexc/client.js'
 import { clearScoringCache } from './scoring.js'
+import { clearNewsCache } from '../news/index.js'
 
 /** Clears REST + scoring caches (tests). */
 export function resetMarketCachesForTests(): void {
   clearMarketCache()
   clearScoringCache()
+  clearNewsCache()
 }

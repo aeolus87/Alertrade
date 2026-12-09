@@ -6,6 +6,7 @@ const serverEnvSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   MONGODB_URI: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(16).default('alertrade-dev-secret-change-me'),
+  FMP_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
 })
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>

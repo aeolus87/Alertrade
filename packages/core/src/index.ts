@@ -14,6 +14,10 @@ export type HealthResponse = {
 }
 
 export * from './market.js'
+export * from './indicators.js'
+export * from './volume.js'
+export * from './falling-knife.js'
+export * from './divergence.js'
 export * from './fvg.js'
 export * from './chart-intervals.js'
 export * from './setups.js'

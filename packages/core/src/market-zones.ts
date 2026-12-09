@@ -36,7 +36,7 @@ const NEARBY_PCT = 1.5
 export function zonesOverlap(a: SrZone, b: SrZone, pct = MTF_OVERLAP_PCT): boolean {
   const gap = Math.max(0, Math.max(a.low, b.low) - Math.min(a.high, b.high))
   const ref = Math.min(a.mid, b.mid)
-  return gap / ref * 100 <= pct || (a.low <= b.high && a.high >= b.low)
+  return (gap / ref) * 100 <= pct || (a.low <= b.high && a.high >= b.low)
 }
 
 function pctDistance(price: number, level: number): number {
@@ -61,7 +61,9 @@ export function clusterSwingsIntoZones(
   clusterPct = CLUSTER_PCT,
 ): SrZone[] {
   const filtered =
-    kind === 'support' ? swings.filter((s) => s.type === 'low') : swings.filter((s) => s.type === 'high')
+    kind === 'support'
+      ? swings.filter((s) => s.type === 'low')
+      : swings.filter((s) => s.type === 'high')
 
   if (!filtered.length) return []
 
@@ -107,6 +109,7 @@ export function scoreZone(
   price: number,
   trend: MarketTrend,
   higherTfZones: SrZone[],
+  volumeBonus = 0,
 ): number {
   let score = Math.min(45, zone.touchCount * 15)
 
@@ -123,18 +126,24 @@ export function scoreZone(
   if (zone.kind === 'support' && trend === 'bullish') score += 10
   if (zone.kind === 'resistance' && trend === 'bearish') score += 10
 
+  if (pctDistance(price, zone.mid) <= 1.5) score += volumeBonus
+
   return Math.min(100, score)
 }
 
-function applyScores(zones: SrZone[], price: number, trend: MarketTrend, higherTf: SrZone[]): SrZone[] {
-  return zones.map((z) => ({ ...z, strength: scoreZone(z, price, trend, higherTf) }))
+function applyScores(
+  zones: SrZone[],
+  price: number,
+  trend: MarketTrend,
+  higherTf: SrZone[],
+  volumeBonus = 0,
+): SrZone[] {
+  return zones.map((z) => ({ ...z, strength: scoreZone(z, price, trend, higherTf, volumeBonus) }))
 }
 
 function pickBestZone(zones: SrZone[], price: number, kind: SrZoneKind): SrZone | null {
   const candidates =
-    kind === 'support'
-      ? zones.filter((z) => z.mid < price)
-      : zones.filter((z) => z.mid > price)
+    kind === 'support' ? zones.filter((z) => z.mid < price) : zones.filter((z) => z.mid > price)
 
   if (!candidates.length) return null
 
@@ -147,9 +156,7 @@ function pickBestZone(zones: SrZone[], price: number, kind: SrZoneKind): SrZone 
 }
 
 function nearbyZones(all: SrZone[], price: number, pct = NEARBY_PCT): SrZone[] {
-  return all
-    .filter((z) => pctDistance(price, z.mid) <= pct)
-    .sort((a, b) => b.strength - a.strength)
+  return all.filter((z) => pctDistance(price, z.mid) <= pct).sort((a, b) => b.strength - a.strength)
 }
 
 export function analyzeMtfStructure(
@@ -159,6 +166,7 @@ export function analyzeMtfStructure(
   lastPrice: number,
   detectTrend: (swingHighs: SwingPoint[], swingLows: SwingPoint[]) => MarketTrend,
   findSwings: (candles: Candle[]) => SwingPoint[],
+  volumeBonus = 0,
 ): MtfMarketStructure {
   const swings1d = findSwings(candles1d)
   const swings4h = findSwings(candles4h)
@@ -191,8 +199,20 @@ export function analyzeMtfStructure(
 
   const midSupportScored = applyScores(midSupportRaw, lastPrice, trend4h, majorAll)
   const midResistanceScored = applyScores(midResistanceRaw, lastPrice, trend4h, majorAll)
-  const minorSupportScored = applyScores(minorSupportRaw, lastPrice, trend1h, [...majorAll, ...midSupportScored, ...midResistanceScored])
-  const minorResistanceScored = applyScores(minorResistanceRaw, lastPrice, trend1h, [...majorAll, ...midSupportScored, ...midResistanceScored])
+  const minorSupportScored = applyScores(
+    minorSupportRaw,
+    lastPrice,
+    trend1h,
+    [...majorAll, ...midSupportScored, ...midResistanceScored],
+    volumeBonus,
+  )
+  const minorResistanceScored = applyScores(
+    minorResistanceRaw,
+    lastPrice,
+    trend1h,
+    [...majorAll, ...midSupportScored, ...midResistanceScored],
+    volumeBonus,
+  )
 
   const majorSupportScored = applyScores(majorSupportRaw, lastPrice, trend1d, [])
   const majorResistanceScored = applyScores(majorResistanceRaw, lastPrice, trend1d, [])
@@ -239,11 +259,7 @@ export function formatZoneRange(low: number, high: number): string {
   return `$${fmt(low)} – $${fmt(high)}`
 }
 
-export function fvgOverlapsZone(
-  fvgLow: number,
-  fvgHigh: number,
-  zone: SrZone | null,
-): boolean {
+export function fvgOverlapsZone(fvgLow: number, fvgHigh: number, zone: SrZone | null): boolean {
   if (!zone) return false
   return fvgLow <= zone.high && fvgHigh >= zone.low
 }

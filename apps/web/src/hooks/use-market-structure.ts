@@ -12,10 +12,7 @@ import {
   type SetupTag,
   type StructureEvent,
 } from '@alertrade/core'
-import {
-  CHART_LIMITS,
-  type ChartInterval,
-} from '@/components/market-chart/chart-intervals'
+import { CHART_LIMITS, type ChartInterval } from '@/components/market-chart/chart-intervals'
 import { axiosInstance } from '@/utils/axios.instance'
 import { MARKET_STRUCTURE } from '@/utils/api.routes'
 import { usePageVisible } from '@/hooks/use-page-visible'
@@ -26,6 +23,12 @@ export type Ticker24h = {
   priceChangePercent: number
   highPrice: number
   lowPrice: number
+}
+
+export type NewsRisk = {
+  level: 'none' | 'elevated' | 'high'
+  available: boolean
+  nextHighImpact: { title: string; country: string; time: number } | null
 }
 
 export type MarketStructureResponse = {
@@ -45,6 +48,8 @@ export type MarketStructureResponse = {
   orderBlocks: OrderBlock[]
   alerts: MarketAlert[]
   setups: SetupTag[]
+  newsRisk?: NewsRisk
+  entryScore?: number
   candles: Candle[]
 }
 

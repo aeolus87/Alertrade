@@ -3,7 +3,10 @@ import { CryptoIcon } from '@/components/CryptoIcon'
 import { WatchlistStar } from '@/components/WatchlistStar'
 import { FvgRow } from '@/components/FvgRow'
 import { ChartIntervalPicker } from '@/components/market-chart/ChartIntervalPicker'
-import { CHART_INTERVAL_LABELS, type ChartInterval } from '@/components/market-chart/chart-intervals'
+import {
+  CHART_INTERVAL_LABELS,
+  type ChartInterval,
+} from '@/components/market-chart/chart-intervals'
 import { MarketChart } from '@/components/market-chart/MarketChart'
 import { ZoneRow } from '@/components/ZoneRow'
 import { AlertBanner, PageBack, PageShell, Panel, PanelTitle } from '@/components/ui/page'
@@ -12,15 +15,11 @@ import { baseAssetFromSymbol } from '@/utils/crypto-icon'
 import { trendLabel } from '@/utils/market-ui'
 import { TradeThesisPanel } from '@/components/market-detail/TradeThesisPanel'
 import { ConfidenceBreakdown } from '@/components/market-detail/ConfidenceBreakdown'
+import { NewsRiskBadge } from '@/components/market-detail/NewsRiskBadge'
 import { StructureAlertsList } from '@/components/market-detail/StructureAlertsList'
 import { createLadderBridgePayload } from '@/utils/ladder-bridge-payload'
 import { saveLadderBridge } from '@/utils/ladder-bridge-storage'
-import {
-  btnSecondary,
-  btnSky,
-  chipClass,
-  disclosureClass,
-} from '@/utils/ui-classes'
+import { btnSecondary, btnSky, chipClass, disclosureClass } from '@/utils/ui-classes'
 import {
   selectFvgsForDisplay,
   DEFAULT_EXCHANGE,
@@ -49,7 +48,9 @@ export default function MarketDetail() {
   const [showHtfFvgs, setShowHtfFvgs] = useState(prefs.showHtfFvgs)
   const [useTouchSpan, setUseTouchSpan] = useState(prefs.useTouchSpan)
   const [showOrderBlocks, setShowOrderBlocks] = useState(prefs.showOrderBlocks)
-  const [fvgMitigationMode, setFvgMitigationMode] = useState<FvgMitigationMode>(prefs.fvgMitigationMode)
+  const [fvgMitigationMode, setFvgMitigationMode] = useState<FvgMitigationMode>(
+    prefs.fvgMitigationMode,
+  )
   const [chartOptionsOpen, setChartOptionsOpen] = useState(false)
 
   useEffect(() => {
@@ -153,12 +154,18 @@ export default function MarketDetail() {
     <PageShell testId="market-detail-root">
       <div className="flex items-center justify-between gap-3">
         <PageBack />
-        <span className="text-[10px] uppercase tracking-wide text-neutral-500">{EXCHANGE_LABELS.mexc}</span>
+        <span className="text-[10px] uppercase tracking-wide text-neutral-500">
+          {EXCHANGE_LABELS.mexc}
+        </span>
       </div>
 
       {loading && !data && (
         <Panel>
-          <div className="animate-pulse motion-reduce:animate-none space-y-3" data-testid="loading" aria-busy="true">
+          <div
+            className="animate-pulse motion-reduce:animate-none space-y-3"
+            data-testid="loading"
+            aria-busy="true"
+          >
             <div className="h-6 w-32 rounded bg-neutral-800/70" />
             <div className="h-8 w-48 rounded bg-neutral-800/70" />
             <div className="h-64 rounded-lg bg-neutral-800/50" />
@@ -167,7 +174,11 @@ export default function MarketDetail() {
       )}
 
       {error && (
-        <p className="text-xs text-red-400 rounded-xl border border-red-900/40 bg-red-950/20 px-3 py-2" data-testid="error" role="alert">
+        <p
+          className="text-xs text-red-400 rounded-xl border border-red-900/40 bg-red-950/20 px-3 py-2"
+          data-testid="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -181,13 +192,19 @@ export default function MarketDetail() {
                   <div className="flex items-center gap-2">
                     <CryptoIcon baseAsset={baseAssetFromSymbol(data.symbol)} size={28} />
                     <WatchlistStar symbol={data.symbol} />
-                    <h1 className="text-lg md:text-xl font-semibold tracking-tight text-neutral-50" data-testid="detail-symbol">
+                    <h1
+                      className="text-lg md:text-xl font-semibold tracking-tight text-neutral-50"
+                      data-testid="detail-symbol"
+                    >
                       {data.symbol.replace('USDT', '')}
                       <span className="text-neutral-500 text-sm font-normal ml-1">/ USDT</span>
                     </h1>
                   </div>
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="text-2xl font-semibold tabular-nums text-neutral-50" data-testid="last-price">
+                    <span
+                      className="text-2xl font-semibold tabular-nums text-neutral-50"
+                      data-testid="last-price"
+                    >
                       ${formatPrice(data.lastPrice)}
                     </span>
                     <span
@@ -200,18 +217,28 @@ export default function MarketDetail() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-500">
                     <span data-testid="trend-1d">
-                      1D <span className="text-neutral-300">{trendLabel[data.structure.trend['1d']]}</span>
+                      1D{' '}
+                      <span className="text-neutral-300">
+                        {trendLabel[data.structure.trend['1d']]}
+                      </span>
                     </span>
                     <span data-testid="trend-4h">
-                      4H <span className="text-neutral-300">{trendLabel[data.structure.trend['4h']]}</span>
+                      4H{' '}
+                      <span className="text-neutral-300">
+                        {trendLabel[data.structure.trend['4h']]}
+                      </span>
                     </span>
                     <span data-testid="trend-1h">
-                      1H <span className="text-neutral-300">{trendLabel[data.structure.trend['1h']]}</span>
+                      1H{' '}
+                      <span className="text-neutral-300">
+                        {trendLabel[data.structure.trend['1h']]}
+                      </span>
                     </span>
                   </div>
                 </div>
 
                 <div className="flex flex-col items-end gap-2 shrink-0">
+                  <NewsRiskBadge newsRisk={data.newsRisk} />
                   {tradeSuggestion && (
                     <ConfidenceBreakdown
                       confidence={data.confidence}
@@ -306,7 +333,9 @@ export default function MarketDetail() {
                     testId="toggle-order-blocks"
                   />
                   <div className="inline-flex items-center gap-1.5">
-                    <span className="text-[10px] text-neutral-500 uppercase tracking-wide">FVG mit</span>
+                    <span className="text-[10px] text-neutral-500 uppercase tracking-wide">
+                      FVG mit
+                    </span>
                     {(['wick', 'ce50'] as const).map((mode) => (
                       <button
                         key={mode}
@@ -352,12 +381,36 @@ export default function MarketDetail() {
 
             <Panel testId="zones-panel">
               <PanelTitle>Support & resistance zones</PanelTitle>
-              <ZoneRow label="Major support (1D)" zone={data.structure.majorSupport} testId="major-support" />
-              <ZoneRow label="Major resistance (1D)" zone={data.structure.majorResistance} testId="major-resistance" />
-              <ZoneRow label="Mid support (4H)" zone={data.structure.midSupport} testId="mid-support" />
-              <ZoneRow label="Mid resistance (4H)" zone={data.structure.midResistance} testId="mid-resistance" />
-              <ZoneRow label="Minor support (1H)" zone={data.structure.minorSupport} testId="minor-support" />
-              <ZoneRow label="Minor resistance (1H)" zone={data.structure.minorResistance} testId="minor-resistance" />
+              <ZoneRow
+                label="Major support (1D)"
+                zone={data.structure.majorSupport}
+                testId="major-support"
+              />
+              <ZoneRow
+                label="Major resistance (1D)"
+                zone={data.structure.majorResistance}
+                testId="major-resistance"
+              />
+              <ZoneRow
+                label="Mid support (4H)"
+                zone={data.structure.midSupport}
+                testId="mid-support"
+              />
+              <ZoneRow
+                label="Mid resistance (4H)"
+                zone={data.structure.midResistance}
+                testId="mid-resistance"
+              />
+              <ZoneRow
+                label="Minor support (1H)"
+                zone={data.structure.minorSupport}
+                testId="minor-support"
+              />
+              <ZoneRow
+                label="Minor resistance (1H)"
+                zone={data.structure.minorResistance}
+                testId="minor-resistance"
+              />
             </Panel>
 
             <Panel testId="fvg-panel">
@@ -372,22 +425,33 @@ export default function MarketDetail() {
                 </p>
               ) : (
                 visibleFvgs.map((fvg, i) => (
-                  <FvgRow key={`${fvg.formedAt}-${fvg.direction}-${fvg.timeframe}`} fvg={fvg} testId={`fvg-row-${i}`} />
+                  <FvgRow
+                    key={`${fvg.formedAt}-${fvg.direction}-${fvg.timeframe}`}
+                    fvg={fvg}
+                    testId={`fvg-row-${i}`}
+                  />
                 ))
               )}
             </Panel>
           </div>
 
-          {(data.structureEvents.length > 0 || data.liquidityLevels.length > 0 || data.orderBlocks.length > 0) && (
+          {(data.structureEvents.length > 0 ||
+            data.liquidityLevels.length > 0 ||
+            data.orderBlocks.length > 0) && (
             <div className="grid lg:grid-cols-3 gap-3">
               {data.structureEvents.length > 0 && (
                 <Panel testId="structure-events">
                   <PanelTitle>Structure events</PanelTitle>
                   <ul className="space-y-1.5">
                     {data.structureEvents.map((ev, i) => (
-                      <li key={i} className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5">
+                      <li
+                        key={i}
+                        className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5"
+                      >
                         <span className="truncate min-w-0">{ev.label}</span>
-                        <span className="text-neutral-500 uppercase text-[10px] shrink-0">{ev.timeframe}</span>
+                        <span className="text-neutral-500 uppercase text-[10px] shrink-0">
+                          {ev.timeframe}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -399,9 +463,16 @@ export default function MarketDetail() {
                   <PanelTitle>Liquidity levels</PanelTitle>
                   <ul className="space-y-1.5">
                     {data.liquidityLevels.map((lv, i) => (
-                      <li key={i} className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5">
+                      <li
+                        key={i}
+                        className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5"
+                      >
                         <span className="truncate min-w-0">{lv.label}</span>
-                        <span className={lv.swept ? 'text-amber-400 text-[10px]' : 'text-emerald-400 text-[10px]'}>
+                        <span
+                          className={
+                            lv.swept ? 'text-amber-400 text-[10px]' : 'text-emerald-400 text-[10px]'
+                          }
+                        >
                           {lv.swept ? 'Swept' : 'Active'}
                         </span>
                       </li>
@@ -415,9 +486,14 @@ export default function MarketDetail() {
                   <PanelTitle>Order blocks</PanelTitle>
                   <ul className="space-y-1.5">
                     {data.orderBlocks.map((ob, i) => (
-                      <li key={i} className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5">
+                      <li
+                        key={i}
+                        className="text-xs text-neutral-400 flex justify-between gap-2 py-0.5"
+                      >
                         <span className="truncate min-w-0">{ob.label}</span>
-                        <span className="text-neutral-300 tabular-nums shrink-0">${formatPrice(ob.mid)}</span>
+                        <span className="text-neutral-300 tabular-nums shrink-0">
+                          ${formatPrice(ob.mid)}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -427,7 +503,8 @@ export default function MarketDetail() {
           )}
 
           <AlertBanner testId="disclaimer">
-            Zones, FVGs, OBs and liquidity levels are algorithmic — not guaranteed. Verify manually before trading.
+            Zones, FVGs, OBs and liquidity levels are algorithmic — not guaranteed. Verify manually
+            before trading.
           </AlertBanner>
         </>
       )}

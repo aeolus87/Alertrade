@@ -24,7 +24,7 @@ function enrichListItem(
 ): MarketListItem {
   return {
     ...item,
-    entryScore: computeEntryScore(item.confidence, item.setups, item.trend),
+    entryScore: item.entryScore ?? computeEntryScore(item.confidence, item.setups, item.trend),
   }
 }
 
@@ -43,6 +43,7 @@ async function scoreTickerFresh(
         confidenceUpdatedAt: score.confidenceUpdatedAt,
         trend: score.structure.trend['1d'],
         setups: score.setups,
+        entryScore: score.entryScore,
       })
     }
     const score = await fetchListMarketScore(symbol)
@@ -99,7 +100,10 @@ function filterTickers(tickers: MarketTickerItem[], query: MarketListQuery): Mar
   return list
 }
 
-function sortTickers(tickers: MarketTickerItem[], sort: MarketListQuery['sort']): MarketTickerItem[] {
+function sortTickers(
+  tickers: MarketTickerItem[],
+  sort: MarketListQuery['sort'],
+): MarketTickerItem[] {
   const sorted = [...tickers]
   if (sort === 'name') {
     sorted.sort((a, b) => a.baseAsset.localeCompare(b.baseAsset))
@@ -151,7 +155,11 @@ function applySetupFilter(markets: MarketListItem[], query: MarketListQuery): Ma
   )
 }
 
-function paginate<T>(items: T[], page: number, limit: number): { items: T[]; total: number; totalPages: number } {
+function paginate<T>(
+  items: T[],
+  page: number,
+  limit: number,
+): { items: T[]; total: number; totalPages: number } {
   const total = items.length
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const safePage = Math.min(Math.max(1, page), totalPages)

@@ -7,6 +7,9 @@ import {
 } from './market-zones.js'
 import type { SetupTag, SetupType, SetupMatchMode } from './setups.js'
 import type { ExchangeId } from './exchanges.js'
+import type { VolumeAnalysis } from './volume.js'
+import type { FallingKnifeResult } from './falling-knife.js'
+import type { DivergenceResult } from './divergence.js'
 
 export type Candle = {
   open: number
@@ -28,7 +31,12 @@ export type MarketTrend = 'bullish' | 'bearish' | 'ranging'
 export type MarketStructure = MtfMarketStructure
 
 export type { SrZone, SrTimeframe, SrZoneKind } from './market-zones.js'
-export { analyzeMtfStructure, formatZoneRange, zoneStrengthLabel, zonesOverlap } from './market-zones.js'
+export {
+  analyzeMtfStructure,
+  formatZoneRange,
+  zoneStrengthLabel,
+  zonesOverlap,
+} from './market-zones.js'
 
 export type MarketAlertLevel = 'info' | 'watch' | 'caution'
 
@@ -39,6 +47,15 @@ export type MarketAlert = {
 }
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low'
+
+export type NewsRiskLevel = 'none' | 'elevated' | 'high'
+
+export type MarketSignals = {
+  volume?: VolumeAnalysis
+  knife?: FallingKnifeResult
+  divergence?: DivergenceResult
+  newsRisk?: NewsRiskLevel
+}
 
 export type MarketTickerItem = {
   symbol: string
@@ -246,9 +263,41 @@ export function buildAlerts(
   return alerts
 }
 
+function signalConfidenceFactors(signals: MarketSignals): ConfidenceFactor[] {
+  const factors: ConfidenceFactor[] = []
+
+  const volume = signals.volume
+  if (volume) {
+    if (volume.level === 'climax') factors.push({ label: 'Climax volume', points: 10 })
+    else if (volume.level === 'high') factors.push({ label: 'High relative volume', points: 6 })
+    else if (volume.isDeadVolume) factors.push({ label: 'Dead volume', points: -8 })
+  }
+
+  const knife = signals.knife
+  if (knife?.isFallingKnife) {
+    if (knife.reversalConfirmed) {
+      factors.push({ label: 'Falling knife (reversal confirmed)', points: -5 })
+    } else if (knife.severity === 'severe') {
+      factors.push({ label: 'Severe falling knife (no confirmation)', points: -25 })
+    } else {
+      factors.push({ label: 'Falling knife (no confirmation)', points: -15 })
+    }
+  }
+
+  if (signals.divergence?.bullish) factors.push({ label: 'Bullish RSI divergence', points: 6 })
+  if (signals.divergence?.bearish) factors.push({ label: 'Bearish RSI divergence', points: 6 })
+
+  if (signals.newsRisk === 'high') factors.push({ label: 'High-impact news window', points: -15 })
+  else if (signals.newsRisk === 'elevated')
+    factors.push({ label: 'Elevated news risk', points: -8 })
+
+  return factors
+}
+
 export function computeConfidenceBreakdown(
   structure: MarketStructure,
   alerts: MarketAlert[],
+  signals?: MarketSignals,
 ): ConfidenceBreakdown {
   const factors: ConfidenceFactor[] = [{ label: 'Base score', points: 35 }]
 
@@ -295,6 +344,10 @@ export function computeConfidenceBreakdown(
     factors.push({ label: '1D ranging', points: -8 })
   }
 
+  if (signals) {
+    factors.push(...signalConfidenceFactors(signals))
+  }
+
   const total = Math.max(
     0,
     Math.min(100, Math.round(factors.reduce((sum, f) => sum + f.points, 0))),
@@ -311,13 +364,14 @@ export function computeConfidence(structure: MarketStructure, alerts: MarketAler
 export function buildMarketConfidence(
   structure: MarketStructure,
   lastPrice: number,
+  signals?: MarketSignals,
 ): {
   confidence: number
   confidenceLevel: ConfidenceLevel
   confidenceBreakdown: ConfidenceBreakdown
 } {
   const alerts = buildAlerts(structure, lastPrice)
-  const confidenceBreakdown = computeConfidenceBreakdown(structure, alerts)
+  const confidenceBreakdown = computeConfidenceBreakdown(structure, alerts, signals)
   return {
     confidence: confidenceBreakdown.total,
     confidenceLevel: confidenceToLevel(confidenceBreakdown.total),

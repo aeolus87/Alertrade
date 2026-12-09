@@ -37,6 +37,8 @@ export function MarketChart({
 
   useMarketChart(
     containerRef,
+    symbol,
+    interval,
     candles,
     structure,
     fvgs,

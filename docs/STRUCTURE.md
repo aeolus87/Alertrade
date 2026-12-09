@@ -52,7 +52,71 @@ Base 35, then:
 | Caution flags | −20 |
 | 1D ranging | −8 |
 
+### Indicator-driven signal factors
+
+Confidence also folds in technical signals derived from candles (incl. volume):
+
+| Signal factor | Points |
+|---------------|--------|
+| Climax volume (rel-vol ≥ 2×) | +10 |
+| High relative volume (≥ 1.5×) | +6 |
+| Dead volume (≤ 0.6×) | −8 |
+| Bullish / bearish RSI divergence | +6 |
+| Falling knife — reversal confirmed | −5 |
+| Falling knife — no confirmation | −15 |
+| Severe falling knife — no confirmation | −25 |
+| Elevated news risk (high-impact event ≤ 12h) | −8 |
+| High news risk (high-impact event ≤ 2h) | −15 |
+
 Capped 0–100. Levels: **high** ≥70, **medium** ≥45, **low** &lt;45.
+
+## Technical indicators
+
+- **ATR** — Wilder's Average True Range (14). Used to size moves and stops in ATR multiples (`atrMultiple`).
+- **RSI** — Wilder's RSI (14). Surfaced only via divergence, never as overbought/oversold spam.
+- **Relative volume** — last bar volume vs trailing 20-bar average. Climax ≥2×, high ≥1.5×, dead ≤0.6×. Feeds zone strength (near-price 1H zones) and entry scoring.
+
+## Falling-knife detector
+
+A "knife" is a strong, extended down-move with an expanding range, detected over the last 5 bars:
+
+- climax bar range ≥ **1.8 × ATR**, and
+- ≥ **3** consecutive down closes into it.
+
+It reports **severity** (mild / severe — severe when range ≥2.5× ATR, ≥5 down closes, or ≥1 ATR below the nearest support) and whether a **reversal confirmation** has printed after the climax (bullish engulfing, first higher-low, or sweep-and-reclaim of support). Surfaced as a `Falling Knife` caution tag + alert.
+
+## RSI divergence
+
+- **Bullish**: price prints a lower low while RSI prints a higher low.
+- **Bearish**: price prints a higher high while RSI prints a lower high.
+
+Compared at the last two confirmed price pivots. Surfaced as `Bull Divergence` / `Bear Divergence` confirmation tags.
+
+## Entry score & veto multipliers
+
+Entry score starts from additive setup points + confidence weighting + positive confirmations
+(volume confirmation, trend-aligned divergence), then is scaled **down** by veto multipliers:
+
+| Veto | Multiplier |
+|------|-----------|
+| Counter-trend vs 1D | ×0.6 |
+| Counter-trend vs 4H | ×0.75 |
+| Unconfirmed falling knife (mild) | ×0.6 |
+| Unconfirmed falling knife (severe) | ×0.35 |
+| Dead volume | ×0.8 |
+| Elevated news risk | ×0.85 |
+| High news risk | ×0.6 |
+
+This ensures a strong structure setup running into an unconfirmed knife scores low.
+
+## News / economic-calendar guard
+
+Server-side guard (cached ~30 min, graceful degradation):
+
+- **Primary (keyless):** ForexFactory weekly JSON (`nfs.faireconomy.media`), filtered to high-impact events.
+- **Fallback (optional key):** Financial Modeling Prep `economic_calendar`, enabled only when `FMP_API_KEY` is set.
+
+Risk level: **high** when a high-impact event is ≤2h away, **elevated** when ≤12h, otherwise **none**. If no source is reachable the guard reports unavailable and applies no penalty (feature simply goes dark).
 
 ## Structure events
 

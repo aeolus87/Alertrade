@@ -4,6 +4,18 @@ export function setupTagClass(type: SetupType): string {
   if (type === 'demand_sniper') {
     return 'border-emerald-500/50 bg-emerald-950/40 text-emerald-200 font-semibold'
   }
+  if (type === 'falling_knife') {
+    return 'border-red-600/60 bg-red-950/50 text-red-200 font-semibold'
+  }
+  if (type === 'volume_confirmed') {
+    return 'border-sky-700/50 bg-sky-950/40 text-sky-200'
+  }
+  if (type === 'rsi_bull_div') {
+    return 'border-emerald-800/40 bg-emerald-950/30 text-emerald-300/90'
+  }
+  if (type === 'rsi_bear_div') {
+    return 'border-red-800/40 bg-red-950/30 text-red-300/90'
+  }
   if (type.includes('support') || type === 'bull_near_support') {
     return 'border-emerald-800/40 bg-emerald-950/30 text-emerald-300/90'
   }

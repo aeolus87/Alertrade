@@ -87,15 +87,79 @@ describe('computeEntryScore', () => {
   })
 })
 
+describe('computeEntryScore veto multipliers', () => {
+  it('crushes a strong setup running into an unconfirmed severe knife', () => {
+    const sniper = detectSetups(baseStructure, 100.05)
+    const clean = computeEntryScore(85, sniper, 'bullish')
+    const knifed = computeEntryScore(85, sniper, 'bullish', {
+      knife: {
+        isFallingKnife: true,
+        severity: 'severe',
+        reversalConfirmed: false,
+        consecutiveDownCloses: 5,
+        rangeAtrMultiple: 3,
+        atrBelowSupport: 2,
+      },
+    })
+    expect(knifed).toBeLessThan(clean)
+    expect(knifed).toBeLessThan(40)
+  })
+
+  it('does not veto once the knife reversal is confirmed', () => {
+    const sniper = detectSetups(baseStructure, 100.05)
+    const confirmed = computeEntryScore(85, sniper, 'bullish', {
+      knife: {
+        isFallingKnife: true,
+        severity: 'severe',
+        reversalConfirmed: true,
+        consecutiveDownCloses: 5,
+        rangeAtrMultiple: 3,
+        atrBelowSupport: 2,
+      },
+    })
+    const clean = computeEntryScore(85, sniper, 'bullish')
+    expect(confirmed).toBe(clean)
+  })
+
+  it('penalizes counter-trend longs', () => {
+    const sniper = detectSetups(baseStructure, 100.05)
+    const withTrend = computeEntryScore(70, sniper, 'bullish', { trend4h: 'bullish' })
+    const counter = computeEntryScore(70, sniper, 'bearish', { trend4h: 'bearish' })
+    expect(counter).toBeLessThan(withTrend)
+  })
+
+  it('rewards volume confirmation and penalizes dead volume', () => {
+    const sniper = detectSetups(baseStructure, 100.05)
+    const confirmed = computeEntryScore(70, sniper, 'bullish', {
+      volume: { relativeVolume: 2.4, level: 'climax', isClimax: true, isDeadVolume: false },
+    })
+    const dead = computeEntryScore(70, sniper, 'bullish', {
+      volume: { relativeVolume: 0.4, level: 'dead', isClimax: false, isDeadVolume: true },
+    })
+    expect(confirmed).toBeGreaterThan(dead)
+  })
+
+  it('discounts high-impact news windows', () => {
+    const sniper = detectSetups(baseStructure, 100.05)
+    const calm = computeEntryScore(70, sniper, 'bullish', { newsRisk: 'none' })
+    const risky = computeEntryScore(70, sniper, 'bullish', { newsRisk: 'high' })
+    expect(risky).toBeLessThan(calm)
+  })
+})
+
 describe('matchesSetupFilter', () => {
   it('OR mode matches any', () => {
-    expect(matchesSetupFilter(['near_1d_support'], ['open_fvg', 'near_1d_support'], 'or')).toBe(true)
+    expect(matchesSetupFilter(['near_1d_support'], ['open_fvg', 'near_1d_support'], 'or')).toBe(
+      true,
+    )
   })
 
   it('AND mode requires all', () => {
-    expect(matchesSetupFilter(['near_1d_support'], ['open_fvg', 'near_1d_support'], 'and')).toBe(false)
-    expect(matchesSetupFilter(['near_1d_support', 'open_fvg'], ['open_fvg', 'near_1d_support'], 'and')).toBe(
-      true,
+    expect(matchesSetupFilter(['near_1d_support'], ['open_fvg', 'near_1d_support'], 'and')).toBe(
+      false,
     )
+    expect(
+      matchesSetupFilter(['near_1d_support', 'open_fvg'], ['open_fvg', 'near_1d_support'], 'and'),
+    ).toBe(true)
   })
 })

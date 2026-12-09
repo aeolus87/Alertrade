@@ -1,7 +1,8 @@
 import type { FvgAnalysis } from './fvg.js'
 import type { MtfMarketStructure, SrZone } from './market-zones.js'
 import { zonesOverlap } from './market-zones.js'
-import type { MarketTrend } from './market.js'
+import type { MarketSignals, MarketTrend } from './market.js'
+import { volumeConfirmsEntry } from './volume.js'
 
 export const SETUP_TYPES = [
   'near_1d_support',
@@ -11,6 +12,10 @@ export const SETUP_TYPES = [
   'bear_near_resistance',
   'confluence',
   'demand_sniper',
+  'falling_knife',
+  'volume_confirmed',
+  'rsi_bull_div',
+  'rsi_bear_div',
 ] as const
 
 export type SetupType = (typeof SETUP_TYPES)[number]
@@ -29,6 +34,10 @@ export const SETUP_LABELS: Record<SetupType, string> = {
   bear_near_resistance: 'Bear + R',
   confluence: 'Confluence',
   demand_sniper: 'Demand Sniper',
+  falling_knife: 'Falling Knife',
+  volume_confirmed: 'Volume Confirmed',
+  rsi_bull_div: 'Bull Divergence',
+  rsi_bear_div: 'Bear Divergence',
 }
 
 const DEFAULT_NEAR_PCT = 1.5
@@ -45,7 +54,11 @@ function nearZone(zone: SrZone | null, price: number, pct = DEFAULT_NEAR_PCT): b
   return Math.min(pctDistance(price, zone.low), pctDistance(price, zone.high)) <= pct
 }
 
-function hasConfluence(structure: MtfMarketStructure, price: number, pct = DEFAULT_NEAR_PCT): boolean {
+function hasConfluence(
+  structure: MtfMarketStructure,
+  price: number,
+  pct = DEFAULT_NEAR_PCT,
+): boolean {
   const pairs: [SrZone | null, SrZone | null][] = [
     [structure.minorSupport, structure.majorSupport],
     [structure.minorResistance, structure.majorResistance],
@@ -99,8 +112,7 @@ function isDemandSniper(
   if (nearZone(structure.majorSupport, lastPrice, SNIPER_NEAR_PCT)) return true
   if (countNearbySupportZones(structure, lastPrice, SNIPER_NEAR_PCT) >= 2) return true
 
-  const bullAligned =
-    structure.trend['1d'] === 'bullish' && structure.trend['4h'] !== 'bearish'
+  const bullAligned = structure.trend['1d'] === 'bullish' && structure.trend['4h'] !== 'bearish'
   if (bullAligned && hasBullishFvgAtDemand(fvgs, lastPrice, SNIPER_NEAR_PCT)) return true
 
   return false
@@ -116,20 +128,26 @@ const SETUP_ENTRY_POINTS: Partial<Record<SetupType, number>> = {
   open_fvg: 10,
 }
 
-export function computeEntryScore(
+export type EntryContext = MarketSignals & { trend4h?: MarketTrend }
+
+function entryBias(types: Set<SetupType>): 'long' | 'short' {
+  return types.has('bear_near_resistance') ? 'short' : 'long'
+}
+
+function baseEntryScore(
   confidence: number,
-  setups: SetupTag[],
+  types: Set<SetupType>,
+  setupCount: number,
   trend: MarketTrend,
+  context?: EntryContext,
 ): number {
   let score = 0
-  const types = new Set(setups.map((s) => s.type))
-
   for (const type of types) {
     score += SETUP_ENTRY_POINTS[type] ?? 0
   }
 
-  if (setups.length >= 2) score += 5
-  if (setups.length >= 3) score += 5
+  if (setupCount >= 2) score += 5
+  if (setupCount >= 3) score += 5
 
   if (trend === 'bullish' && (types.has('bull_near_support') || types.has('demand_sniper'))) {
     score += 5
@@ -138,9 +156,47 @@ export function computeEntryScore(
     score += 5
   }
 
-  score += confidence * 0.25
+  if (context) {
+    const bias = entryBias(types)
+    if (context.volume && volumeConfirmsEntry(context.volume)) score += 8
+    if (bias === 'long' && context.divergence?.bullish) score += 8
+    if (bias === 'short' && context.divergence?.bearish) score += 8
+  }
 
-  return Math.min(100, Math.round(score))
+  score += confidence * 0.25
+  return score
+}
+
+function vetoMultiplier(types: Set<SetupType>, trend: MarketTrend, context: EntryContext): number {
+  let multiplier = 1
+  const bias = entryBias(types)
+  const opposes = (t?: MarketTrend) => (bias === 'long' ? t === 'bearish' : t === 'bullish')
+
+  if (opposes(trend)) multiplier *= 0.6
+  if (opposes(context.trend4h)) multiplier *= 0.75
+
+  if (context.knife?.isFallingKnife && !context.knife.reversalConfirmed) {
+    multiplier *= context.knife.severity === 'severe' ? 0.35 : 0.6
+  }
+
+  if (context.volume?.isDeadVolume) multiplier *= 0.8
+
+  if (context.newsRisk === 'high') multiplier *= 0.6
+  else if (context.newsRisk === 'elevated') multiplier *= 0.85
+
+  return multiplier
+}
+
+export function computeEntryScore(
+  confidence: number,
+  setups: SetupTag[],
+  trend: MarketTrend,
+  context?: EntryContext,
+): number {
+  const types = new Set(setups.map((s) => s.type))
+  const base = baseEntryScore(confidence, types, setups.length, trend, context)
+  const scored = context ? base * vetoMultiplier(types, trend, context) : base
+  return Math.max(0, Math.min(100, Math.round(scored)))
 }
 
 export function detectSetups(
@@ -160,14 +216,16 @@ export function detectSetups(
   if (nearZone(structure.majorResistance, lastPrice, nearPct)) add('near_1d_resistance')
 
   const openFvg =
-    fvgs?.actionable.some((f) => f.status === 'unmitigated') ||
-    fvgs?.nearbyUnmitigated.length
+    fvgs?.actionable.some((f) => f.status === 'unmitigated') || fvgs?.nearbyUnmitigated.length
   if (openFvg) add('open_fvg')
 
   if (structure.trend['1d'] === 'bullish' && nearZone(structure.majorSupport, lastPrice, nearPct)) {
     add('bull_near_support')
   }
-  if (structure.trend['1d'] === 'bearish' && nearZone(structure.majorResistance, lastPrice, nearPct)) {
+  if (
+    structure.trend['1d'] === 'bearish' &&
+    nearZone(structure.majorResistance, lastPrice, nearPct)
+  ) {
     add('bear_near_resistance')
   }
 

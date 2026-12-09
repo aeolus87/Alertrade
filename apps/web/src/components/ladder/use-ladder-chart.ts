@@ -11,12 +11,13 @@ import {
   type LineData,
   type Time,
 } from 'lightweight-charts'
+import { priceFormatFromCandles } from '@/components/market-chart/chart-price-format'
 import { chartOptions, candlestickOptions } from '@/components/market-chart/chart-theme'
+import { trackChartViewport } from '@/components/market-chart/chart-viewport'
 import {
   applyLiveCandleUpdate,
   applyLiveLineUpdate,
   candlesToSeriesData,
-  candlesWithLiveTail,
   liveClosePrice,
 } from '@/components/market-chart/to-candles'
 import { ZoneBandsPrimitive } from '@/components/market-chart/zone-bands-primitive'
@@ -57,6 +58,37 @@ function applyPriceLines(
   }
 }
 
+function applyLadderViewport(
+  chart: IChartApi,
+  candles: Candle[],
+  bandWindow: { timeFrom: number; timeTo: number },
+  levelPrices: number[],
+  runProgrammatic: (fn: () => void) => void,
+) {
+  const barMs =
+    candles.length >= 2
+      ? Math.max(candles[candles.length - 1].openTime - candles[candles.length - 2].openTime, 60_000)
+      : 3_600_000
+  const contextFrom = bandWindow.timeFrom - Math.floor((barMs * 2) / 1000)
+
+  runProgrammatic(() => {
+    chart.timeScale().setVisibleRange({
+      from: contextFrom as Time,
+      to: bandWindow.timeTo as Time,
+    })
+
+    const candleMin = Math.min(...candles.map((c) => c.low))
+    const candleMax = Math.max(...candles.map((c) => c.high))
+    const visibleMin = levelPrices.length > 0 ? Math.min(candleMin, ...levelPrices) : candleMin
+    const visibleMax = levelPrices.length > 0 ? Math.max(candleMax, ...levelPrices) : candleMax
+    const pad = (visibleMax - visibleMin) * 0.06 || visibleMin * 0.01
+    chart.priceScale('right').setVisibleRange({
+      from: visibleMin - pad,
+      to: visibleMax + pad,
+    })
+  })
+}
+
 export function useLadderChart(
   containerRef: React.RefObject<HTMLDivElement | null>,
   candles: Candle[],
@@ -76,10 +108,16 @@ export function useLadderChart(
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | ISeriesApi<'Line'> | null>(null)
   const primitiveRef = useRef<ZoneBandsPrimitive | null>(null)
   const priceLineRefs = useRef<IPriceLine[]>([])
+  const viewportRef = useRef<ReturnType<typeof trackChartViewport> | null>(null)
+  const userAdjustedRef = useRef(false)
+  const viewportSeedRef = useRef<string | null>(null)
 
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
+
+    userAdjustedRef.current = false
+    viewportSeedRef.current = null
 
     const width = el.clientWidth || el.parentElement?.clientWidth || 600
     const chart = createChart(el, {
@@ -108,6 +146,7 @@ export function useLadderChart(
     chartRef.current = chart
     seriesRef.current = series
     primitiveRef.current = primitive
+    viewportRef.current = trackChartViewport(chart, userAdjustedRef)
 
     const ro = new ResizeObserver(() => {
       chart.applyOptions({ width: el.clientWidth })
@@ -115,6 +154,8 @@ export function useLadderChart(
     ro.observe(el)
 
     return () => {
+      viewportRef.current?.dispose()
+      viewportRef.current = null
       ro.disconnect()
       chart.remove()
       chartRef.current = null
@@ -128,21 +169,20 @@ export function useLadderChart(
     const series = seriesRef.current
     const primitive = primitiveRef.current
     const chart = chartRef.current
+    const viewport = viewportRef.current
     if (!series || !primitive || !chart || candles.length === 0 || entries.length === 0) return
 
-    const merged = candlesWithLiveTail(candles, liveCandle)
+    series.applyOptions({ priceFormat: priceFormatFromCandles(candles) })
 
     if (chartStyle === 'candle') {
-      ;(series as ISeriesApi<'Candlestick'>).setData(candlesToSeriesData(merged))
+      ;(series as ISeriesApi<'Candlestick'>).setData(candlesToSeriesData(candles))
     } else {
-      ;(series as ISeriesApi<'Line'>).setData(candlesToLineData(merged))
+      ;(series as ISeriesApi<'Line'>).setData(candlesToLineData(candles))
     }
 
-    const price = liveClosePrice(candles, liveCandle) ?? currentPrice ?? merged[merged.length - 1].close
+    const price = currentPrice ?? candles[candles.length - 1].close
     const confirmationMs =
-      structure != null
-        ? findLadderConfirmationTime(candles, mode, structure, price)
-        : null
+      structure != null ? findLadderConfirmationTime(candles, mode, structure, price) : null
     const bandWindow = ladderBandTimeWindow(candles, confirmationMs)
 
     primitive.setBands([
@@ -150,26 +190,15 @@ export function useLadderChart(
       buildEntryRangeBand(rangeStart, rangeEnd, bandWindow),
     ])
 
-    const levels = buildLadderChartLevels(
-      mode,
-      stopLoss,
-      takeProfit,
-      entries,
-      avgEntry,
-      currentPrice,
-    )
+    const levels = buildLadderChartLevels(mode, stopLoss, takeProfit, entries, avgEntry, currentPrice)
     applyPriceLines(series, levels, priceLineRefs.current)
 
-    const barMs =
-      candles.length >= 2
-        ? Math.max(candles[candles.length - 1].openTime - candles[candles.length - 2].openTime, 60_000)
-        : 3_600_000
-    const contextFrom = bandWindow.timeFrom - Math.floor((barMs * 2) / 1000)
-
-    chart.timeScale().setVisibleRange({
-      from: contextFrom as Time,
-      to: bandWindow.timeTo as Time,
-    })
+    const seed = `${chartStyle}:${candles[0]?.openTime ?? 0}:${candles.length}`
+    const seedChanged = viewportSeedRef.current !== seed
+    if (seedChanged) {
+      viewportSeedRef.current = seed
+      userAdjustedRef.current = false
+    }
 
     const levelPrices = [
       rangeStart,
@@ -180,21 +209,12 @@ export function useLadderChart(
       ...(currentPrice != null ? [currentPrice] : []),
       ...entries.map((e) => e.price),
     ].filter((p): p is number => Number.isFinite(p) && p > 0)
-    const candleMin = Math.min(...candles.map((c) => c.low))
-    const candleMax = Math.max(...candles.map((c) => c.high))
-    const visibleMin = levelPrices.length > 0 ? Math.min(candleMin, ...levelPrices) : candleMin
-    const visibleMax = levelPrices.length > 0 ? Math.max(candleMax, ...levelPrices) : candleMax
-    const pad = (visibleMax - visibleMin) * 0.06 || visibleMin * 0.01
-    chart.priceScale('right').setVisibleRange({
-      from: visibleMin - pad,
-      to: visibleMax + pad,
-    })
+
+    if (!userAdjustedRef.current && seedChanged && viewport) {
+      applyLadderViewport(chart, candles, bandWindow, levelPrices, viewport.runProgrammatic)
+    }
 
     requestAnimationFrame(() => {
-      chart.timeScale().setVisibleRange({
-        from: contextFrom as Time,
-        to: bandWindow.timeTo as Time,
-      })
       primitive.getSeriesParam()?.requestUpdate()
     })
   }, [
@@ -209,7 +229,6 @@ export function useLadderChart(
     avgEntry,
     currentPrice,
     structure,
-    liveCandle,
   ])
 
   useEffect(() => {

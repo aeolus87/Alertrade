@@ -53,6 +53,18 @@ export function distributeEntryPrices(rangeStart: number, rangeEnd: number, coun
   return Array.from({ length: count }, (_, i) => low + ((high - low) * i) / (count - 1))
 }
 
+/** Entry #1 is first to fill: long lists high→low, short lists low→high. Weights rise toward SL. */
+export function ladderEntryPrices(
+  mode: StrategyMode,
+  rangeStart: number,
+  rangeEnd: number,
+  count: number,
+): number[] {
+  const lowToHigh = distributeEntryPrices(rangeStart, rangeEnd, count)
+  if (mode === 'long') return [...lowToHigh].reverse()
+  return lowToHigh
+}
+
 /** SL distance as fraction of entry price (always positive when SL is valid). */
 export function slDistancePct(
   mode: StrategyMode,
@@ -92,14 +104,17 @@ export function marginFromEntryRisk(
 
 export function calculateLadder(input: LadderInput): LadderResult {
   const weights = entryWeights(input.numEntries)
-  const totalWeight = weights.reduce((sum, w) => sum + w, 0)
-  const prices = distributeEntryPrices(input.rangeStart, input.rangeEnd, input.numEntries)
+  const prices = ladderEntryPrices(input.mode, input.rangeStart, input.rangeEnd, input.numEntries)
+  const slPcts = prices.map((price) => slDistancePct(input.mode, price, input.stopLoss))
+  const weightedSlSum = weights.reduce((sum, weight, i) => sum + weight * slPcts[i], 0)
+  const baseMargin =
+    input.riskBudget > 0 && weightedSlSum > 0 && input.leverage > 0
+      ? input.riskBudget / (input.leverage * weightedSlSum)
+      : 0
 
   const entries: LadderEntryResult[] = prices.map((price, i) => {
     const weight = weights[i]
-    const entryRisk = input.riskBudget * (weight / totalWeight)
-    const slPct = slDistancePct(input.mode, price, input.stopLoss)
-    const margin = marginFromEntryRisk(entryRisk, slPct, input.leverage)
+    const margin = baseMargin * weight
     const position = margin * input.leverage
     const contracts = price > 0 ? position / price : 0
     const pnlIfSl = pnlAtSl(input.mode, price, input.stopLoss, contracts)
@@ -108,7 +123,7 @@ export function calculateLadder(input: LadderInput): LadderResult {
       index: i + 1,
       price,
       weight,
-      entryRisk,
+      entryRisk: pnlIfSl,
       margin,
       position,
       contracts,

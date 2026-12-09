@@ -465,6 +465,51 @@ describe('buildLadderPrefillForMode', () => {
     expect(alternate.prefill.takeProfit).toBeLessThan(suggested.prefill.stopLoss * 0.99)
     expect(alternate.structureWarnings.some((w) => w.includes('outer zone'))).toBe(true)
   })
+
+  it('keeps short and alternate long levels positive when stop is far above entries', () => {
+    const micro: MtfMarketStructure = {
+      ...baseStructure,
+      trend: { '1d': 'ranging', '4h': 'bearish', '1h': 'bearish' },
+      majorSupport: {
+        low: 0.0029,
+        high: 0.0032,
+        mid: 0.00305,
+        timeframe: '1d',
+        touchCount: 2,
+        ageBars: 10,
+        strength: 60,
+        kind: 'support',
+      },
+      majorResistance: {
+        low: 0.0038,
+        high: 0.011,
+        mid: 0.006,
+        timeframe: '1d',
+        touchCount: 2,
+        ageBars: 8,
+        strength: 65,
+        kind: 'resistance',
+      },
+      minorSupport: null,
+      minorResistance: null,
+      midSupport: null,
+      midResistance: null,
+    }
+    const price = 0.003304
+    const short = buildLadderPrefillForMode(micro, price, 'short')
+    expect(short.prefill.takeProfit).toBeGreaterThan(0)
+    expect(short.prefill.stopLoss).toBeGreaterThan(short.prefill.rangeEnd)
+    expect(short.prefill.takeProfit).toBeLessThan(short.prefill.rangeStart)
+
+    const long = buildLadderPrefillForMode(micro, price, 'long', {
+      suggestedMode: 'short',
+      suggestedPrefill: short.prefill,
+    })
+    expect(long.prefill.stopLoss).toBeGreaterThan(0)
+    expect(long.prefill.takeProfit).toBeGreaterThan(0)
+    expect(long.prefill.stopLoss).toBeLessThan(long.prefill.rangeStart)
+    expect(long.prefill.takeProfit).toBeGreaterThan(long.prefill.rangeEnd)
+  })
 })
 
 describe('findLadderConfirmationTime', () => {

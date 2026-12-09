@@ -1,7 +1,12 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import { Type } from '@sinclair/typebox'
 import { SETUP_TYPES } from '@alertrade/core'
-import { normalizeMarketSymbol, sanitizeUpstreamError, MARKET_SYMBOL_MAX_LENGTH, MARKET_SYMBOL_MIN_LENGTH } from './exchanges/mexc/symbol.js'
+import {
+  normalizeMarketSymbol,
+  sanitizeUpstreamError,
+  MARKET_SYMBOL_MAX_LENGTH,
+  MARKET_SYMBOL_MIN_LENGTH,
+} from './exchanges/mexc/symbol.js'
 import { marketApiRateLimit } from './plugins/market-api-rate-limit.js'
 import {
   fetchKlines,
@@ -74,21 +79,9 @@ const FvgAnalysisSchema = Type.Object({
 
 const MarketStructureSchema = Type.Object({
   trend: Type.Object({
-    '1d': Type.Union([
-      Type.Literal('bullish'),
-      Type.Literal('bearish'),
-      Type.Literal('ranging'),
-    ]),
-    '4h': Type.Union([
-      Type.Literal('bullish'),
-      Type.Literal('bearish'),
-      Type.Literal('ranging'),
-    ]),
-    '1h': Type.Union([
-      Type.Literal('bullish'),
-      Type.Literal('bearish'),
-      Type.Literal('ranging'),
-    ]),
+    '1d': Type.Union([Type.Literal('bullish'), Type.Literal('bearish'), Type.Literal('ranging')]),
+    '4h': Type.Union([Type.Literal('bullish'), Type.Literal('bearish'), Type.Literal('ranging')]),
+    '1h': Type.Union([Type.Literal('bullish'), Type.Literal('bearish'), Type.Literal('ranging')]),
   }),
   majorSupport: Type.Union([SrZoneSchema, Type.Null()]),
   majorResistance: Type.Union([SrZoneSchema, Type.Null()]),
@@ -127,17 +120,9 @@ const MarketListItemSchema = Type.Object({
   quoteVolume: Type.Number(),
   exchange: ExchangeSchema,
   confidence: Type.Number(),
-  confidenceLevel: Type.Union([
-    Type.Literal('high'),
-    Type.Literal('medium'),
-    Type.Literal('low'),
-  ]),
+  confidenceLevel: Type.Union([Type.Literal('high'), Type.Literal('medium'), Type.Literal('low')]),
   confidenceUpdatedAt: Type.String(),
-  trend: Type.Union([
-    Type.Literal('bullish'),
-    Type.Literal('bearish'),
-    Type.Literal('ranging'),
-  ]),
+  trend: Type.Union([Type.Literal('bullish'), Type.Literal('bearish'), Type.Literal('ranging')]),
   setups: Type.Array(SetupTagSchema),
   entryScore: Type.Number(),
 })
@@ -380,9 +365,7 @@ export const marketRoutes: FastifyPluginAsyncTypebox = async (fastify) => {
             confidenceLevel: ConfidenceLevelSchema,
             confidenceBreakdown: Type.Object({
               total: Type.Number(),
-              factors: Type.Array(
-                Type.Object({ label: Type.String(), points: Type.Number() }),
-              ),
+              factors: Type.Array(Type.Object({ label: Type.String(), points: Type.Number() })),
             }),
             confidenceUpdatedAt: Type.String(),
             ticker: TickerSchema,
@@ -394,11 +377,7 @@ export const marketRoutes: FastifyPluginAsyncTypebox = async (fastify) => {
                 direction: Type.Union([Type.Literal('bullish'), Type.Literal('bearish')]),
                 price: Type.Number(),
                 time: Type.Number(),
-                timeframe: Type.Union([
-                  Type.Literal('1h'),
-                  Type.Literal('4h'),
-                  Type.Literal('1d'),
-                ]),
+                timeframe: Type.Union([Type.Literal('1h'), Type.Literal('4h'), Type.Literal('1d')]),
                 label: Type.String(),
               }),
             ),
@@ -425,6 +404,23 @@ export const marketRoutes: FastifyPluginAsyncTypebox = async (fastify) => {
             ),
             alerts: Type.Array(MarketAlertSchema),
             setups: Type.Array(SetupTagSchema),
+            newsRisk: Type.Object({
+              level: Type.Union([
+                Type.Literal('none'),
+                Type.Literal('elevated'),
+                Type.Literal('high'),
+              ]),
+              available: Type.Boolean(),
+              nextHighImpact: Type.Union([
+                Type.Object({
+                  title: Type.String(),
+                  country: Type.String(),
+                  time: Type.Number(),
+                }),
+                Type.Null(),
+              ]),
+            }),
+            entryScore: Type.Number(),
             candles: Type.Array(CandleSchema),
           }),
           400: ErrorSchema,

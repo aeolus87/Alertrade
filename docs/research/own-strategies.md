@@ -625,3 +625,41 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - So 2021 dominates, and 2022–2023 were weak. That is why the years and concentration gates are the likely hard ones.
 
 **Expected before the run:** roughly 3–6% a year on the account. A FAIL is a real possibility, and if it fails there is no AT-07B.
+
+### Result: in-sample FAIL on the liquidation gate (R-0032). Every other gate passed.
+
+`pnpm backtest carry --id AT-07 --stage is` (spec committed in `10e9486`):
+
+| Figure | Value |
+| --- | --- |
+| Annual return | +8.9% |
+| Volatility | 1.3% |
+| Sharpe | 6.60 |
+| Max drawdown | 0.7% |
+| Bootstrap p95 drawdown | 0.9% |
+| Positions | 77 |
+
+- **Money:** funding +$3,996, basis −$108, fees, slippage and resizes −$327 (resizes alone $216), net +$3,561 on $10,000.
+- **By year:** 2020 +$1,111 · 2021 +$2,013 · 2022 +$14 · 2023 +$423.
+- **Gates passed:**
+  - concentration: top coin ETH, $363, 10%;
+  - neighbourhood: +6.9% to +10.8%;
+  - costs ×2: +7.9%;
+  - placebo: $3,561 vs random-coin carry median $3,133, p95 $3,450;
+  - baselines: alpha +9.0%/yr, t 7.2, beta 0.
+- **Failed: C5-liquidation.** It counted 28 position-days on 11 positions where the perp traded at ≥ 1.8× its last weekly reference price. All were checked against spot and all are real pumps, not data errors:
+  - ETC in May 2021, up to 4.0×;
+  - DOGE in Oct 2022, 2.5×;
+  - DASH in Feb 2021, 2.5×;
+  - ALGO, ZEC, EOS, CHZ, HIFI and others at 1.8×–2.2×.
+  - Most were above 2×, so a looser threshold would not change the verdict. A 1× isolated short on these coins would have been liquidated about 11 times in four years.
+
+**What this says, honestly:**
+
+- **Verdict:** AT-07 is FAIL, and that is final; there is no AT-07B.
+- **The sizing fix worked.** The return fell from AT-06's drift-inflated +23.7% to +8.9%, close to the literature's ~7% gross.
+- **The carry income looks real in-sample.** But the placebo margin is thin: most of the gain comes from holding carry at all (the random-coin median is $3,133), and coin selection adds about $430 over four years.
+- **The weak part is the hedge structure.** A short held with only its own 1× margin does not survive altcoin pumps. Weekly resizing is too slow for a coin that doubles within a week, and ETC rose 1.9× in a single day (2021-05-06).
+- **Sharpe 6.6 overstates safety.** Funding accrues almost every day, so daily volatility is tiny. The real risks are tail events (liquidation, exchange failure) that daily Sharpe does not see.
+- **Recent years are weak:** 2022 +$14 and 2023 +$423 on $10,000.
+- **The in-sample window is now fully seen** for this signal and these coins. Any further carry trial on this signal can only be judged honestly on the untouched OOS (2024-01 → 2025-06) and sealed (2025-06 →) windows.

@@ -96,6 +96,10 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
 - **AT-06** (weekly funding carry): pre-registered, then **IS FAIL on the placebo** (R-0031).
   - The registered sizing rule let positions grow with price: an ETH short was held 749 days through an 18.8× rise and would have been liquidated at 1× margin.
   - So the +23.7%/yr is not carry at 5% per leg. A corrected, weekly-resized trial needs the user's approval, with this disclosed.
+- **AT-07** (AT-06 plus weekly resize to 5% and a liquidation gate; user-approved): **IS FAIL** on liquidation only (R-0032).
+  - +8.9%/yr, Sharpe 6.6, max DD 0.7%, beats the placebo (thinly) and BTC; every other gate passed.
+  - 11 positions had real pumps of ≥ 1.8× within a week (ETC May 2021 up to 4×, DOGE Oct 2022 2.5×), which would liquidate a 1× isolated short.
+  - In-sample carry data is now fully seen. Any further carry trial can only be judged on OOS and sealed.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

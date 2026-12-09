@@ -103,3 +103,22 @@ It must then survive the robustness, OOS and sealed gates (BACKTEST-PLAN §3).
 - The shortfall comes from capacity: the 5-position cap blocked 83% of its signals.
 - A version with more slots would be a **new trial**: a new id, its own spec, and counted. One caveat applies to it: crypto trends move together, so extra simultaneous trades are correlated and add less evidence than their count suggests.
 - A forward paper bot (`at01-mexc-majors`, MEXC majors, 1% risk, compounding) started on 2026-12-09.
+
+---
+
+## AT-01B: AT-01 with 10 position slots
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-01B@binance-top30-pit.json`](specs/AT-01B@binance-top30-pit.json), after R-0022 and before any AT-01B run. It is a new trial.
+
+**The only change:** the engine's maximum number of concurrent positions goes from 5 to 10 (`--max-positions 10`). Rules, parameters, costs, 1% risk, the 100% notional cap, the universe and the pass bars are all unchanged.
+
+**Why:** AT-01 passed every gate except the 200-trade bar, and its 5-slot cap blocked 83% of its 1002 signals. Whether the edge holds when more of those signals are taken is a direct, mechanical question.
+
+**Hypothesis:** with 10 slots, AT-01's rules on `binance-top30-pit` daily pass the plan §3 in-sample gates: ≥ 200 trades, ≥ +0.10R, PF ≥ 1.25, ≥ 3 of 5 years positive, no coin above 40%, beats placebo, and survives the neighbourhood and cost checks.
+
+**Caveats written before the run:**
+
+- This variant was chosen *because* AT-01 fell short on trade count. It is counted as a trial, so the DSR bar rises.
+- Crypto trends move together, so extra simultaneous positions are correlated. 200+ trades taken in the same rallies are fewer independent observations than the count suggests.
+- With 10 positions at 1% risk each, up to 10% of equity is at risk at once, against 5% for AT-01. The Monte Carlo drawdown gate (p95 < 30%) checks that this stays survivable.
+- If it passes, the next step is OOS (2024-01 → 2025-06), once. If it fails, there is no AT-01C tuned toward the bar.

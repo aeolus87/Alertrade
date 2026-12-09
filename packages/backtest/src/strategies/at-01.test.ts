@@ -72,3 +72,22 @@ describe('AT-01 trend-regime breakout', () => {
     expect(strategy.manage?.(ctxAt(up, 259, upPosition))).toBeNull()
   })
 })
+
+describe('AT-01B (AT-01 rules, 10 slots)', () => {
+  it('signals exactly like AT-01; only the id, source and notes differ', async () => {
+    const { at01bTenSlots } = await import('./at-01-regime-breakout.js')
+    const up = bars(legRows(100, [[260, 1]]))
+    const a = strategy.onBar(ctxAt(up, 259))
+    const b = at01bTenSlots.onBar(
+      makeContext({
+        strategy: at01bTenSlots,
+        market: { base: up, htf: {} },
+        index: 259,
+        truncate: false,
+      }),
+    )
+    expect(b).toStrictEqual(a)
+    expect(at01bTenSlots.defaultParams).toStrictEqual(strategy.defaultParams)
+    expect(at01bTenSlots.id).toBe('AT-01B')
+  })
+})

@@ -22,6 +22,7 @@ describe('strategy registry', () => {
       'F9-MTF',
       'F10-COUNTER-TREND',
       'AT-01',
+      'AT-01B',
     ])
     expect(() => getStrategy('NOPE')).toThrow(/Unknown strategy: NOPE/)
   })

@@ -12,7 +12,13 @@ import { parseExchange } from '../data/sources.js'
 import { fmtNum } from '../report/markdown.js'
 import { resolveResultsDir } from '../report/write.js'
 import { getStrategy, parseParamOverrides } from '../strategies/index.js'
-import type { ValidationReport, ValidationStage } from '../types.js'
+import {
+  DEFAULT_COSTS,
+  DEFAULT_RISK,
+  type EngineConfig,
+  type ValidationReport,
+  type ValidationStage,
+} from '../types.js'
 import { PLACEBO, ROBUSTNESS } from '../validate/constants.js'
 import {
   displayPath,
@@ -50,6 +56,7 @@ const USAGE = `Usage: pnpm backtest validate --strategy <ID> [options]
   --workers <n>          placebo worker threads (default ${defaultWorkerCount()}: CPUs − 1, capped at 1 per 2 GB RAM; 0 = in-process)
   --unseal               required for --stage sealed (allowed once per strategy + params)
   --force                run --stage oos / sealed without the earlier stage's pass (logged as FORCED)
+  --max-positions <n>    max concurrent positions (default ${DEFAULT_RISK.maxConcurrentPositions}); must match the spec
   --out <dir>            results root (default <repo>/results)
   --register <file>      register to append to (default <repo>/docs/research/REGISTER.md)
   --specs-dir <dir>      pre-registered specs (default <repo>/docs/research/specs)
@@ -108,6 +115,7 @@ export async function run(args: string[]): Promise<void> {
       workers: { type: 'string' },
       unseal: { type: 'boolean' },
       force: { type: 'boolean' },
+      'max-positions': { type: 'string' },
       out: { type: 'string' },
       register: { type: 'string' },
       'specs-dir': { type: 'string' },
@@ -171,8 +179,19 @@ export async function run(args: string[]): Promise<void> {
   const specsDir = resolveSpecsDir(values['specs-dir'])
   const command = `pnpm backtest validate ${args.map(quote).join(' ')}`
 
+  const maxPositions = int(
+    'max-positions',
+    values['max-positions'],
+    DEFAULT_RISK.maxConcurrentPositions,
+    1,
+  )
+  const config: EngineConfig = {
+    costs: { ...DEFAULT_COSTS },
+    risk: { ...DEFAULT_RISK, maxConcurrentPositions: maxPositions },
+  }
   const report = await runValidation({
     strategy,
+    config,
     overrides,
     exchange,
     symbols,

@@ -86,3 +86,21 @@ export const at01RegimeBreakout: DocumentedStrategy = {
     return null
   },
 }
+
+/**
+ * AT-01B: AT-01's rules and parameters unchanged, registered to run with 10 position slots
+ * (engine maxConcurrentPositions 10, `--max-positions 10`) instead of 5. The 5-slot cap blocked
+ * 83% of AT-01's signals in R-0022, so AT-01 failed only on the 200-trade bar. A separate id keeps
+ * its own spec and trial count (docs/research/own-strategies.md#at-01b).
+ */
+export const at01bTenSlots: DocumentedStrategy = {
+  ...at01RegimeBreakout,
+  id: 'AT-01B',
+  name: 'Trend-regime breakout with ATR chandelier, 10 slots (own)',
+  source: 'own-strategies.md#at-01b',
+  notes: [
+    ...at01RegimeBreakout.notes,
+    'Rules are identical to AT-01; only the engine slot cap differs (10 instead of 5). Pass ' +
+      '--max-positions 10 to validate, and to the paper bot.',
+  ],
+}

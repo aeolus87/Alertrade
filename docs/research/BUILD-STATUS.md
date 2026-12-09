@@ -63,6 +63,10 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
   - Only 2 of 5 years were positive: 2022 +17.0R and 2023 +8.2R, against 2019 −11.4R, 2020 −8.7R and 2021 −15.5R (0 of 21 trades won).
   - Crypto downtrends bounce hard, so the shorts rarely ran: the average win was +0.84R.
   - Dead. No OOS run, and no AT-02B.
+- **Engine addition `ctx.peer`** (another symbol's series, strictly before the current bar; ENGINE-REVISIONS.md). A leaderboard rerun reproduced all 19 earlier strategies exactly.
+- **AT-03** (own; AT-01 coin rules plus a new-entry filter of BTC's previous close above its 200-day SMA, 10 slots): **PASS in-sample** (R-0026; 238 trades, +0.426R, PF 2.05, placebo rank 100). Then **OOS FAIL** (R-0027): 89 trades, −0.078R, nearly identical to AT-01B.
+  - BTC was above its 200-day SMA on 79% of OOS days, so the filter removed only one OOS trade. Altcoin breakouts failed while BTC was healthy.
+  - Dead. The sealed holdout was not touched, and there is no AT-03B.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

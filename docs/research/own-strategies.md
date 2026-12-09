@@ -286,3 +286,35 @@ Each step must pass for the next to run. Any fail ends AT-03, with no tuned AT-0
 - **Not independent.** The design is AT-01 plus a filter chosen after seeing AT-01B's results. It counts as a trial, so the deflated-Sharpe bar rises.
 - **Trade count risk.** The filter removes entries in BTC bear phases (2019 H1, March 2020, most of 2022), so the 200-trade bar may fail. The bar is not relaxed, and the slot count is not changed to compensate.
 - **The filter decides entries only.** In a crash that starts while BTC is still above its average, open positions rely on their own stops.
+
+### Result: in-sample PASS (R-0026), out-of-sample FAIL (R-0027). AT-03 is dead.
+
+**In-sample, 2019–2023: PASS.**
+
+- 238 trades, +0.426R per trade, PF 2.05.
+- Placebo rank 100. All 12 neighbours keep ≥ 70%, including `btcSma` 160 and 240. Costs ×2 → +0.406R.
+- p95 Monte Carlo drawdown 11.7%; cross-feed pass. The Coinbase run used BTCUSD as the filter.
+
+**Out-of-sample, 2024-01 → 2025-06, run once: FAIL.** 89 trades, **−0.078R** per trade, PF 0.86. Under the plan, the sealed holdout was **not** run: it stays untouched for AT-03.
+
+**The filter barely changed anything:**
+
+| | AT-01B (no filter) | AT-03 (BTC filter) |
+| --- | --- | --- |
+| In-sample trades, avg R | 257, +0.419R | 238, +0.426R |
+| In-sample 2022 | 12 trades, −6.5R | 3 trades, −0.9R |
+| OOS trades, avg R | 90, −0.076R | 89, −0.078R |
+| OOS altcoins | 80 trades, −12.8R | 79 trades, −12.5R |
+| OOS 2025 H1 | 16 trades, −10.6R | 16 trades, −10.6R |
+
+**Why (descriptive, not used for tuning):**
+
+- BTC closed above its 200-day SMA on 79% of OOS days (76% in 2025 H1), against 56% in-sample and 0% in 2022.
+- So the filter cut the 2022 bear market in-sample, but removed only one OOS trade.
+- The OOS losses came while BTC was healthy. The problem in 2024–25 was not an unhealthy market. It was a BTC-led market in which altcoin breakouts failed. A BTC-trend filter measures the wrong thing for that.
+
+**Lessons:**
+
+1. The OOS failure of AT-01B is not fixed by a market-health filter. Its in-sample improvement was small, and came mostly from skipping 2022.
+2. This is now the second idea aimed at the same OOS failure, after AT-01B itself. Further variants aimed at it (BTC dominance, alt breadth) would be fitting that one window. They could only be judged on the sealed period and forward paper trading, and each would add a trial.
+3. As pre-registered: no sealed run, and no AT-03B.

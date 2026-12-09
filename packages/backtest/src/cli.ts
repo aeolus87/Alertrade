@@ -7,7 +7,7 @@ type Command = { run(args: string[]): Promise<void> }
 
 const commands: Record<string, () => Promise<Command>> = {
   download: () => import('./commands/download.js'),
-  'download-funding': () => import('./commands/download-funding.js'),
+  'download-perp': () => import('./commands/download-perp.js'),
   'check-data': () => import('./commands/check-data.js'),
   run: () => import('./commands/run.js'),
   validate: () => import('./commands/validate.js'),

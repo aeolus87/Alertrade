@@ -135,3 +135,28 @@ describe('funding archive', () => {
     expect(perpCandidates('SHIBUSDT')).toStrictEqual(['SHIBUSDT', '1000SHIBUSDT', '1MSHIBUSDT'])
   })
 })
+
+describe('perp klines archive', () => {
+  it('parses keys, merges months and refuses a changed month or a conflicting bar', async () => {
+    const { parsePerpKlineKey, mergePerpKlines } = await import('./perp-klines.js')
+    expect(
+      parsePerpKlineKey('data/futures/um/monthly/klines/BTCUSDT/1d/BTCUSDT-1d-2020-01.zip'),
+    ).toStrictEqual({ symbol: 'BTCUSDT', month: '2020-01' })
+    expect(
+      parsePerpKlineKey('data/futures/um/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2020-01.zip'),
+    ).toBeNull()
+    const bar = { openTime: JAN, open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 }
+    const a = mergePerpKlines(null, 'BTCUSDT', [{ month: '2020-01', sha256: 'aa', candles: [bar] }])
+    expect(
+      mergePerpKlines(a, 'BTCUSDT', [{ month: '2020-01', sha256: 'aa', candles: [bar] }]).candles,
+    ).toHaveLength(1)
+    expect(() =>
+      mergePerpKlines(a, 'BTCUSDT', [{ month: '2020-01', sha256: 'bb', candles: [bar] }]),
+    ).toThrow(/checksum changed/)
+    expect(() =>
+      mergePerpKlines(a, 'BTCUSDT', [
+        { month: '2020-02', sha256: 'cc', candles: [{ ...bar, close: 9 }] },
+      ]),
+    ).toThrow(/two different bars/)
+  })
+})

@@ -1,0 +1,167 @@
+{
+  "id": "F6-COMPRESSION-BO",
+  "name": "Compression breakout at a level (family F6)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F6",
+  "hypothesis": "On Binance majors 4h, in a confirmed-swing trend that has moved >= 3 ATR over the last 20 bars, an inside bar whose mother bar sits within 0.5 ATR of an S/R zone of >= 2 confirmed pivots, traded with a stop order through the mother bar in the trend direction (through the zone when the zone reaches past the mother), live for 3 bars and cancelled once the other side of the mother trades first, with the stop 0.1 ATR beyond the mother's other end and a target at the next S/R zone taken only if it is at least 2R away (3R when there is none), has positive net expectancy.",
+  "rules": "4H compression breakout at a level: in an uptrend that has moved at least 3 ATR in 20 bars, an inside bar whose mother bar sits within 0.5 ATR of a support/resistance zone sets a buy-stop above the mother high (or above the zone, when the zone reaches higher), live for 3 bars and cancelled if the mother low trades first. Stop 0.1 ATR below the mother low; target the next confirmed swing level, taken only if it is at least 2R away (3R when there is none). Shorts mirror.",
+  "implementationNotes": [
+    "Direction is F-1 swing structure plus CB-07's strong-move proxy for every setup. PA-06's stage filter (accumulation/advancing) and CR-10's drop-base-rally reversal case are not used: CR-10 is taken in the leg-in direction only (rally-base-rally, drop-base-drop).",
+    "Orders are cancelled intrabar when the other side of the box trades first (PA-06 says on a close below the box; CB-08 implies intrabar); PA-06's 10-bar expiry is replaced by orderBars = 3 (CB-07).",
+    "volumeConfirm approximates CR-10's leg-out check with the engine's stop entry: the trade is taken at the stop and closed at the next open if the fill bar does not close up on above-average volume. CR-10's close-beyond entry variant is not implemented.",
+    "Levels are PA D4 pivot zones only. CB-07's SMA21 / Fib-band levels, PA-06's ascending-triangle variant and its 1-tick order offset are not implemented. PA-06's RewardToObstacle >= 0.8 is replaced by the shared minRR gate.",
+    "PA-08 (LTF rejection inside an HTF buildup, entered before the break) needs a second timeframe and an anticipatory entry; CR-05 (marubozu momentum) and PA-09 are not compression setups. They are left to their own families / later waves.",
+    "Partial exits and PA D6's trail-after-favourable-move rule are not modelled; the engine's ATR trail only ever tightens."
+  ],
+  "params": {
+    "setup": "inside-bar",
+    "exit": "target",
+    "breakRef": "level",
+    "requireLevel": true,
+    "volumeConfirm": false,
+    "topDown": false,
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "trendMoveBars": 20,
+    "trendMoveAtr": 3,
+    "levelProximityAtr": 0.5,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "orderBars": 3,
+    "stopBufferAtr": 0.1,
+    "minRR": 2,
+    "fallbackR": 3,
+    "trailAtrMult": 3,
+    "boxBars": 10,
+    "boxHeightAtr": 1.5,
+    "boxMeanRangeAtr": 0.75,
+    "maCatchup": true,
+    "maCatchupPeriod": 20,
+    "maCatchupTolAtr": 0.25,
+    "baseMinBars": 3,
+    "baseMaxBars": 8,
+    "baseRangeAtr": 1.5,
+    "legInBars": 3,
+    "legInAtr": 2,
+    "legInVolBars": 2,
+    "volumePeriod": 20
+  },
+  "paramHash": "8fc9d274",
+  "interpretedParams": [
+    "breakRef",
+    "volumeConfirm",
+    "topDown",
+    "swingLookback",
+    "atrPeriod",
+    "trendMoveBars",
+    "trendMoveAtr",
+    "levelProximityAtr",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "orderBars",
+    "fallbackR",
+    "boxBars",
+    "boxHeightAtr",
+    "boxMeanRangeAtr",
+    "maCatchupTolAtr",
+    "baseMinBars",
+    "baseMaxBars",
+    "baseRangeAtr",
+    "legInBars",
+    "legInAtr",
+    "legInVolBars",
+    "volumePeriod"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": ["1d", "1w"]
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CB-07 names daily and 4H, PA-06's examples are daily, CR-10 names no timeframe (its sweep lists 15m-4h). Under the batch rule (silent or 'daily or 4h' -> 4h) the family runs on 4h.",
+    "Sides: both. CB-07 and PA-06 trade with the trend in either direction; CR-10 draws both rally-base-rally (long) and drop-base-drop (short).",
+    "Default variant: setup = inside-bar (CB-07), exit = target, breakRef = level, volume confirmation off. CB-07 is first in the catalog's Wave 3 queue and is the most mechanical compression (one pattern bar, no box thresholds); PA-06's box and CR-10's volume base are switches, as are the ATR trail (PA-06) and CR-10's volume confirmation.",
+    "breakRef = level (our interpretation): when the nearby zone reaches above the mother high, the buy-stop goes through the zone (PA-06's max(box high, Z.high)) instead of just above the mother; entering under an overhead zone would make the next level the zone itself and fail the 2R gate.",
+    "Stop orders cannot be cancelled by the engine; a multi-bar order is emitted as a one-bar order and re-emitted while it is live (not filled, other side not traded, younger than orderBars).",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. One design choice followed the synthetic test: T-NEXT target levels are S/R zones of >= 2 confirmed pivots (the same PA D4 zones used as entry levels) rather than single pivots, applied to all four family strategies (F1, F5, F6, F7), because with single pivots F1 produced no signal on the synthetic market.",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "S/R zones come from confirmed swing pivots (Swing(5), clustered within 0.5 ATR, >= 2 pivots, padded to 0.25 ATR) over the last 300 bars. market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

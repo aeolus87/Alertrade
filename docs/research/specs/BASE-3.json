@@ -1,0 +1,102 @@
+{
+  "id": "BASE-3",
+  "name": "EMA 50/200 trend filter (long above, flat below)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#wave-0--baselines-and-engine-checks-build-first",
+  "family": "baseline",
+  "hypothesis": "Holding crypto majors long only while the daily EMA50 is above the EMA200 (3-ATR initial stop, exit at the next open after the cross-down) has positive net expectancy; it is the baseline that more complex setups must beat.",
+  "rules": "Long while EMA50 is above EMA200, flat below. Initial stop 3 ATR below the signal close; the position is closed at the next open after EMA50 closes below EMA200.",
+  "implementationNotes": [],
+  "params": {
+    "emaFast": 50,
+    "emaSlow": 200,
+    "atrPeriod": 14,
+    "atrStopMult": 3
+  },
+  "paramHash": "a7311d31",
+  "interpretedParams": [],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [
+    "results/BASE-3/20261208-050422-54b1dae3: exploratory run, binance BTCUSDT 1d 2018-01-01 → 2026-12-01, default parameters: 14 trades, expectancy +3.12R, PF(R) 6.28. It spanned the IS, OOS and sealed windows, so the sealed holdout was viewed (untuned) for BTCUSDT with these parameters."
+  ],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "The sealed window (2025-06-01 onwards) was already seen for BTCUSDT with these parameters; any sealed-stage result for them is contaminated (logged as VIEWED-SEALED in REGISTER.md).",
+    "The 200-trade IS bar applies as written; it is not relaxed for slow, long-only 1d systems."
+  ]
+}

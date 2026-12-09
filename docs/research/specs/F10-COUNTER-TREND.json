@@ -1,0 +1,118 @@
+{
+  "id": "F10-COUNTER-TREND",
+  "name": "Counter-trend rejection at the last swing (family F10)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F10",
+  "hypothesis": "On Binance majors 1d, in a downtrend of confirmed 3-bar swings, a daily hammer or strong rejection bar (range >= 1.5 ATR(20), close in the top quarter) whose low comes within 0.5 ATR above the most recent confirmed swing low or goes below it, entered at the next open with the stop 1 ATR below the signal low, a target 0.1 ATR under the most recent confirmed swing high taken only if it pays at least 0.8R, and an exit at the next open after any close below the previous bar's low, has positive net expectancy; shorts mirror it at the last swing high in an uptrend.",
+  "rules": "Daily counter-trend rejection (PA-03): in a downtrend of confirmed 3-bar swings, when a bar reaches the most recent swing low (low within 0.5 ATR above it, or below it) and is a hammer or a strong rejection bar (range >= 1.5 ATR, close in the top quarter), buy the next open. Stop 1 ATR below the signal low; target 0.1 ATR under the most recent swing high, taken only if it pays at least 0.8R; exit early at the next open after a close below the previous bar's low. Shorts mirror at the last swing high in an uptrend.",
+  "implementationNotes": [
+    "Timeframe 1D: the source example is GBPUSD daily. Both sides: the card describes the short as the mirror.",
+    "Context uses only the swing-trend branch of \"stage declining, or swing trend down\": the PA-15 stage classifier is not used.",
+    "NearestObstacle is the X-SWING target itself (the most recent confirmed swing high); zones are not checked.",
+    "TR-PREVBAR exits at the next open after the triggering close (the engine closes manage() exits at the next open), not at that close.",
+    "PA-12 (growing pullback candles at an HTF level) is parked, as the batch asks."
+  ],
+  "params": {
+    "trigger": "either",
+    "requireBullClose": false,
+    "requirePowerMove": false,
+    "prevBarTrail": true,
+    "swingK": 3,
+    "atrPeriod": 20,
+    "swingProximityAtr": 0.5,
+    "strongRejAtr": 1.5,
+    "clvMin": 0.75,
+    "stopAtrMult": 1,
+    "targetPullAtr": 0.1,
+    "minRewardToObstacle": 0.8
+  },
+  "paramHash": "c7239475",
+  "interpretedParams": ["trigger", "requirePowerMove", "swingK", "clvMin", "targetPullAtr"],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 1d, decided from the card text before any result: PA-03's source example is GBPUSD daily.",
+    "Sides: both. PA-03 states the short as the mirror at a swing high in an uptrend.",
+    "Default variant: trigger = either (D3 Hammer or StrongRejection, as the card's setup), requireBullClose = off, requirePowerMove = off, prevBarTrail = on (TR-PREVBAR, stated explicitly by the card), with the card's numbers (0.5 ATR proximity, stop 1 ATR, minRewardToObstacle 0.8) and the book's ATR(20). PA-12 is parked, as the catalog says.",
+    "Context uses only the swing-trend branch of the card's \"stage declining, or swing trend down\" (the PA-15 stage classifier is not used), and the NearestObstacle check is the X-SWING target itself (zones are not checked). TR-PREVBAR exits at the next open after the triggering close.",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. No default was changed after looking at those outputs (all five wave 4-5 strategies signalled on the synthetic market as first written).",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "Levels come from confirmed swing pivots only (a pivot is used once confirmedIndex <= t). market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

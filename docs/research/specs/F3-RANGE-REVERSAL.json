@@ -1,0 +1,136 @@
+{
+  "id": "F3-RANGE-REVERSAL",
+  "name": "Range-edge reversal (family F3)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F3",
+  "hypothesis": "On Binance majors 4h, when the last 100 bars form a range (>= 2 confirmed swing highs within 0.5 ATR of the highest and >= 2 swing lows within 0.5 ATR of the lowest, no close outside since the first of them, height >= 4 ATR), a bullish (bearish) pin bar or engulfing bar whose extreme reaches the support (resistance) band and whose close is back inside the range, entered at the next open with the stop 0.1 ATR beyond the farther of the pattern extreme and the range edge, and a target at the near edge of the opposite boundary band taken only if it is at least 2R away, has positive net expectancy.",
+  "rules": "4H range reversal: when the last 100 bars form a range (at least 2 confirmed swing highs within 0.5 ATR of the top and 2 swing lows within 0.5 ATR of the bottom, no close outside since, at least 4 ATR tall), buy the next open after a bullish pin bar or engulfing bar whose low reaches the support band and whose close is back inside the range. Stop 0.1 ATR below the lower of the pattern low and the range bottom; target the bottom edge of the resistance band, taken only if it is at least 2R away. Shorts mirror at resistance.",
+  "implementationNotes": [
+    "Default = CB-10, whose F-6 range rule (>= 2 touches per side, p. 103) is the family's canonical range. Its 'signal: any' default also lists the inside bar, whose entry rule is ours (the book shows the trade, not its execution); the default trigger is the family's 'reversal candle' (pin bar or engulfing) and the inside bar is a switch.",
+    "Range boundaries are the highest confirmed swing high and lowest confirmed swing low of the window; PA-02's zone clustering and stage filter (accumulation / distribution via PA-15) are not used, and CB's F-7 'not choppy' proxy is implied by the range regime.",
+    "Triggers come from the core candlestick-bible detector (P-08/P-09, P-01/P-02, P-12). PA-02's D3 T_bull set (piercing, tweezer, morning star) and its optional PowerMove / StrongRejection filters are left out.",
+    "PA-02's HYBRID exit (half at range resistance, rest trailed) and CB-10's conservative 50% limit entry (E-PIN-C) are not implemented: one target at the opposite band, set-and-forget.",
+    "CR-07 is a 1H card with a 24-bar time stop and a TP 'before the supply zone'; here the time stop is a switch on 4H bars (24 bars = 4 days) and the target stays the opposite band.",
+    "bollinger = true forces the pin-bar trigger (CB-11 is pin-only) whatever `signal` says; CB-11 as written is a daily card.",
+    "Inside-bar orders are emitted as one-bar stop orders and re-emitted while live (the engine cannot cancel resting orders)."
+  ],
+  "params": {
+    "signal": "either",
+    "bollinger": false,
+    "timeStop": false,
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "rangeLookback": 100,
+    "rangeMinTouches": 2,
+    "rangeMinHeightAtr": 4,
+    "boundaryBandAtr": 0.5,
+    "touchTolAtr": 0.1,
+    "stopBufferAtr": 0.1,
+    "minRR": 2,
+    "orderBars": 3,
+    "bbPeriod": 20,
+    "bbStd": 2,
+    "timeStopBars": 24
+  },
+  "paramHash": "5c7a60f3",
+  "interpretedParams": [
+    "signal",
+    "swingLookback",
+    "atrPeriod",
+    "rangeLookback",
+    "rangeMinHeightAtr",
+    "boundaryBandAtr",
+    "touchTolAtr",
+    "stopBufferAtr",
+    "orderBars",
+    "bbPeriod",
+    "bbStd"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CB-10 names daily and 4H, CB-11 is daily, PA-02's examples are daily, CR-07 is a 1H card. Under the batch rule (silent or 'daily or 4h' -> 4h) the family runs on 4h.",
+    "Sides: both. Every card buys range support and sells range resistance (the catalog's spot column only notes the long side is spot-tradeable).",
+    "Default variant: signal = either (pin bar or engulfing, core P-08/P-09 and P-01/P-02 detector), bollinger = off, timeStop = off, with CB-10's numbers (range window 100, >= 2 touches per side, band 0.5 ATR, stop 0.1 ATR). CB-10's range rule is the family's canonical range; the inside-bar entry (CB-10 p. 160), CR-07's green-close confirmation and 24-bar time stop, and CB-11's Bollinger false break are switches.",
+    "Range boundaries are the highest confirmed swing high and the lowest confirmed swing low in the window; PA-02's zone clustering and stage filter, its HYBRID exit and CB-10's 50% limit entry are not implemented.",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. No default was changed after looking at those outputs (all five wave 4-5 strategies signalled on the synthetic market as first written).",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "Levels come from confirmed swing pivots only (a pivot is used once confirmedIndex <= t). market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

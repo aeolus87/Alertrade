@@ -1,0 +1,107 @@
+{
+  "id": "PA-14",
+  "name": "200-day-high breakout, 20% trailing stop",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/price-action-secrets.md#pa-14",
+  "family": "F11",
+  "hypothesis": "Buying crypto majors at the next open after a new 200-day high while the close is above the 200-day SMA, and exiting only on a 20% trailing stop, has positive net expectancy (few trades, large winners).",
+  "rules": "Buy the next open after a daily bar makes a new 200-bar high while the close is above the 200-day SMA. Exit only on a 20% trailing stop from the highest high since the signal bar.",
+  "implementationNotes": [
+    "The trailing stop is raised at each bar close (to that bar's high × (1 − trailPct)) and is live from the next bar; a new high and a 20% drop inside the same bar are not caught on that bar.",
+    "The card's close-only stop check (stopCheck = close) is not implemented: the engine checks every stop intrabar.",
+    "maxPositions and riskPct from the card are engine settings (--max-positions, --risk), not strategy parameters."
+  ],
+  "params": {
+    "maPeriod": 200,
+    "highLookback": 200,
+    "newHighOn": "high",
+    "trailPct": 0.2
+  },
+  "paramHash": "0677c8a1",
+  "interpretedParams": ["newHighOn"],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [
+    "results/PA-14/20261208-050422-ec662d8b: exploratory run, binance BTCUSDT 1d 2018-01-01 → 2026-12-01, default parameters: 14 trades, expectancy +0.73R, PF(R) 2.79. It spanned the IS, OOS and sealed windows, so the sealed holdout was viewed (untuned) for BTCUSDT with these parameters."
+  ],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "The sealed window (2025-06-01 onwards) was already seen for BTCUSDT with these parameters; any sealed-stage result for them is contaminated (logged as VIEWED-SEALED in REGISTER.md).",
+    "The card's close-only stop check is not implemented (the engine checks stops intrabar).",
+    "The 200-trade IS bar applies as written; it is not relaxed for slow, long-only 1d systems."
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "TEAM-01",
+  "name": "Structure + EMA trend, Stochastic pullback, Heikin Ashi trigger",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/team-journal-and-checklist.md#team-01",
+  "family": "F2",
+  "hypothesis": "On Binance majors 1h, buying the first bullish Heikin Ashi bar after Stochastic %K crosses back above %D from below 20, inside an EMA50 > EMA200 uptrend with rising swing highs and lows (shorts mirrored), with the stop past the last swing and a 2R target, has positive net expectancy after costs and beats matched random entries.",
+  "rules": "Trend continuation: with EMA50 above EMA200 and rising swing highs and lows, wait for the Stochastic to dip below 20, then buy the next open after the first bar where %K is back above %D and the Heikin Ashi candle is bullish. Stop under the last swing low, target 2R or the last swing high. Shorts mirror.",
+  "implementationNotes": [
+    "TEAM-01 settings are provisional (our interpretation) until the team confirms them; the course scan does not define the method.",
+    "R and the target are computed from the signal close; the fill is the next open, so realised R at the target differs slightly.",
+    "The checklist session filter (G3) is not part of the card and is not applied."
+  ],
+  "params": {
+    "emaFast": 50,
+    "emaSlow": 200,
+    "swingLookback": 5,
+    "stochK": 14,
+    "stochSmooth": 3,
+    "stochD": 3,
+    "oversold": 20,
+    "setupMaxBars": 10,
+    "haNoWick": false,
+    "atrPeriod": 14,
+    "stopBufferAtr": 0,
+    "fallbackAtrMult": 1.5,
+    "targetR": 2,
+    "exitMode": "target"
+  },
+  "paramHash": "b4f904fa",
+  "interpretedParams": [
+    "emaFast",
+    "emaSlow",
+    "swingLookback",
+    "stochK",
+    "stochSmooth",
+    "stochD",
+    "oversold",
+    "setupMaxBars",
+    "haNoWick",
+    "atrPeriod",
+    "stopBufferAtr",
+    "fallbackAtrMult",
+    "targetR",
+    "exitMode"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1h",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [
+    "results/TEAM-01/20261208-050422-b520e55c: exploratory run, binance majors 1h 2019-01-01 → 2024-01-01 (the IS window itself), default parameters: 1971 trades, expectancy −0.393R, PF(R) 0.61, account wiped out at 1% risk. Made before this spec, so the IS window is not unseen; parameters are unchanged from that run."
+  ],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "Every TEAM-01 parameter is our interpretation (provisional until the team confirms its settings); the checklist session filter (G3) is not applied."
+  ]
+}

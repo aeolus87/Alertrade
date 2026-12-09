@@ -1,0 +1,102 @@
+{
+  "id": "PA-13",
+  "name": "Prior-day high/low stop-and-reverse",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/price-action-secrets.md#pa-13",
+  "family": "F11",
+  "hypothesis": "An always-in-the-market daily stop-and-reverse at the prior bar's high and low has positive net expectancy on crypto majors: daily trend persistence pays for the whipsaws and costs.",
+  "rules": "Always in the market: long until the prior bar's low trades, then short until the prior bar's high trades. Stops trail to the prior bar's extreme every bar.",
+  "implementationNotes": [
+    "Reversals are a stop-out plus a market entry at the next open: the new side starts one bar late, not at the stop price inside the reversal bar (engine: one position per symbol, orders only at bar closes).",
+    "The card's 1H same-bar sequencing variant (sameBarRule = intrabar1h) is not implemented; outside bars use the adverse order.",
+    "The engine's cooldown after a loss and daily loss limit interrupt the always-in sequence; run with --cooldown 0 --max-losses-day 0 for the pure system.",
+    "The card's regime-filter use (250-day equity slope) is a separate classifier and is not part of this strategy."
+  ],
+  "params": {
+    "stateLookback": 500,
+    "sameBarRule": "adverse"
+  },
+  "paramHash": "6cdcc761",
+  "interpretedParams": ["stateLookback", "sameBarRule"],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "Validated with the default engine config like every strategy: the loss cooldown and the daily loss limit interrupt the always-in sequence, so this is not the card's pure system."
+  ]
+}

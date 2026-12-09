@@ -1,0 +1,124 @@
+{
+  "id": "CR-02",
+  "name": "EMA 9/21/34 + RSI(2) pullback scalp",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/crypto-part1.md#cr-02",
+  "family": "F2",
+  "hypothesis": "On crypto majors 5m, a pullback whose wick tags EMA34 and closes back inside a stacked EMA 9/21/34 trend, with RSI(2) at an extreme and the 1h swing structure not against the trade, has positive net expectancy after 0.1%/side taker fees and slippage. Main risk being tested: whether costs on tight 5m stops erase any edge.",
+  "rules": "5m trend scalp: with EMA 9/21/34 stacked and price respecting EMA34, buy the next open after a bar that wicks into EMA34, closes back above it, and has RSI(2) <= 10. Stop under the bar, 2R target, out after 5 bars or on a strong opposite candle. Shorts mirror.",
+  "implementationNotes": [
+    "Needs 5m candles (plus 15m/1h, resampled from 5m if not stored).",
+    "R and the target are computed from the signal close; the fill is the next open.",
+    "Fees and slippage dominate at 5m: read results net of the configured costs only."
+  ],
+  "params": {
+    "emaFast": 9,
+    "emaMid": 21,
+    "emaSlow": 34,
+    "respectWindow": 10,
+    "respectMin": 8,
+    "rsiLen": 2,
+    "rsiOverbought": 90,
+    "rsiOversold": 10,
+    "stopBufferAtr": 0.1,
+    "targetR": 2,
+    "timeStopBars": 5,
+    "maxHoldBars": 12,
+    "earlyExitAtr": 1,
+    "htfFilter": true,
+    "htfInterval": "1h",
+    "htfSwingLookback": 5
+  },
+  "paramHash": "cf555f10",
+  "interpretedParams": [
+    "respectWindow",
+    "respectMin",
+    "rsiLen",
+    "stopBufferAtr",
+    "maxHoldBars",
+    "earlyExitAtr",
+    "htfInterval",
+    "htfSwingLookback"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "5m",
+    "htf": ["15m", "1h"]
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Binance 5m data was downloaded on 2026-12-08 after this strategy was built; no backtest of CR-02 on real data happened before this spec was written (the only earlier real-data attempt stopped at \"no stored 5m candles\").",
+    "Shorts cannot be executed on MEXC spot; the short side is validated as signals only."
+  ]
+}

@@ -1,0 +1,71 @@
+# Build status — strategy backtester + paper bot
+
+Branch `research/strategy-library` · plan: [`BACKTEST-PLAN.md`](BACKTEST-PLAN.md) · contracts: `packages/backtest/src/types.ts`
+
+| Module | Owner (files) | Status |
+|--------|---------------|--------|
+| Scaffold + contracts | `packages/backtest/{package.json,src/types.ts,src/cli.ts,src/index.ts}` | ✅ done |
+| Data (downloaders, store, gap check) | `src/data/**`, `src/commands/{download,check-data}.ts` | ✅ 48 tests · 218 MB downloaded, 46/46 series pass (Binance gaps ≤ 0.17% = real outages) · MEXC 1d quarantined (2018 bars on UTC+8 grid), resampled from 1h |
+| Indicators + candle patterns | `packages/core/src/{moving-averages,oscillators,bands,heikin-ashi,candle-patterns,point-in-time}.ts` | ✅ verified: 233/233 core tests incl. causality tests; P-06/P-07 asymmetry noted in doc |
+| Engine + metrics | `src/engine/**` | ✅ 52 tests, snapshot/restore exact, 10×80k bars in 0.8 s, portfolio-wide notional cap, wrong-side targets blocked |
+| Strategies (baselines, PA-13/14, TEAM-01, F2) | `src/strategies/**`, `src/runner/**`, `src/report/**`, `src/commands/run.ts` | ✅ verified: 8 strategies + B&H, lookahead truncation test on all, 193/193 tests. First runs: TEAM-01 1h majors 2019–23 = −0.39R/trade over 1971 trades (negative gross too, every year/symbol). BASE-3 +3.1R, PA-14 +0.7R over 14 trades each, CI spans 0 |
+| Paper bot (live, MEXC, paper only) | `src/paper/**`, `src/commands/bot.ts` | ✅ verified: 14 tests (exact parity with `runBacktest`, restart/crash/catch-up/gaps), no order code (public klines only), live MEXC smoke OK. Limits: bar-based fills, needs NTP clock, 5000-bar window drift |
+| Validation suite + reports | `src/validate/**`, `src/commands/validate.ts` | ✅ verified: 242/242 tests (DSR reproduces the paper's example), sealed guard on `run` + `validate`, ruin flag, REGISTER backfilled (R-0001…R-0009), stage-0 specs in `docs/research/specs/` (**commit them**) |
+
+**Validation results, in-sample 2019–2023, Binance majors, untuned: 0 of 6 pass.**
+- TEAM-01 −0.39R (wiped out 2020-05)
+- PA-13 −0.13R (wiped out)
+- PA-10 −0.19R
+- CB-02 −0.10R
+- PA-14 +0.55R: fails on 104 trades (< 200) and a fragile neighbourhood (trail 16% keeps only 63%)
+- BASE-3 +4.99R: fails only on 55 trades and ADA = 46% of profit (> 40%); beats placebo, survives 2× costs. Engine mark-to-market DD is 45%.
+
+**Batch 2 (Waves 2–3, family strategies, 4h, pre-registered, one IS run each): 0 of 4 pass.**
+- F1 level pullback +0.09R (233 trades)
+- F6 compression breakout +0.10R (187)
+- F5 breakout-retest +0.10R (321)
+- F7 fresh zone +0.07R (25)
+
+F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R bar, the CI spans 0, and the neighbourhood is fragile. The edge is **long-side only** (F1 longs +0.34R vs shorts −0.20R; F5 +0.33R vs −0.23R) and concentrated in one coin (BNB 65–70%). A long-only variant would be a NEW trial; it has not been run.
+
+**Batch 3 (Waves 4–5, pre-registered, one IS run each): 0 of 5 pass.**
+
+| Strategy | TF | Trades | Win rate | Avg per trade | Main reason |
+|---|---|---|---|---|---|
+| F3 range reversal | 4h | 66 | 18% | −0.04R | range regime too rare |
+| F4 false breakout | 4h | 490 | 27% | +0.01R | zero edge; long side +0.10R, short −0.13R |
+| F8 volume signal | 15m | 4795 | 35% | −0.20R | costs eat 15m stops; wiped out 2019-07 |
+| F9 CR-06 daily pattern | 1d | 1681 | 46% | +0.01R | flat; negative at 2× costs; Coinbase flips sign |
+| F10 counter-trend hammer | 1d | 104 | 34% | −0.14R | worse than random (placebo rank 0.8) |
+
+**CR-02 (5m scalp), R-0019:** 6776 trades, 16.8% win rate, avg win +0.68R, avg loss −2.29R (costs exceed the stop distance), −1.79R per trade, wiped out 2019-03-31, placebo rank 2. Costs destroy 5m. The first validate (1000 placebo runs, ~2 h) was stopped before it wrote anything and rerun with 200 placebo runs, a disclosed reduction that can't change the verdict.
+
+**Batch 4: survivorship-free point-in-time universe `binance-top30-pit`** (quarterly top 30 by 90-day volume, 586 candidates incl. 195 delisted such as LUNA and FTT; 115 distinct members 2019–23):
+
+| | Trades | Win | Avg per trade (CI) | Top coin share | Verdict |
+|---|---|---|---|---|---|
+| BASE-3 majors → universe | 55 → 85 | 38% → 39% | +4.99R → **+1.41R** [0.14, 3.14] | ADA 46% → ETH 47% | FAIL (trades, concentration) |
+| PA-14 majors → universe | 104 → 189 | 45% → 33% | +0.55R → **+0.21R** [−0.04, 0.48] | BNB 33% | FAIL (trades, neighbourhood by a hair) |
+
+**Lesson:** on a fair universe the edge shrinks by 60–70%. Picking 10 of today's majors flattered the results. BASE-3 is lottery-like: 3 trades carry 88% of net R, and 38.8R of its 120R is open positions marked at the window end. With 5 slots, over 15k BASE-3 signals were blocked, and which coin got a slot depends on processing order.
+
+**Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).
+
+**Known issues:**
+- The engine accepts a long stop ≤ 0 (seen on the post-crash LUNA re-entry). It should be treated as invalid.
+- When slots are full, the engine fills same-bar signals in symbol order. With many symbols, results depend on that order; a fair rule would be random or ranked.
+- `packages/core/src/market-zones.ts` is not point-in-time on full arrays. That's fine for the live scanner, but it must not be used in backtests; the strategies re-derive zones from confirmed swings.
+- The MEXC cross-feed is "not testable" for strategies declaring 1w, because the resampled MEXC 1w has gaps in 2018-08, inside the warm-up window.
+| Web pages `/backtests`, `/bots` (read-only) | `apps/web`, `apps/server` | ✅ verified: server 111/111, web 45/45, build OK, checked in browser (no console errors). GET-only routes, path-param allowlist |
+
+**Forward paper bots (started 2026-12-08 05:30 UTC, MEXC majors, long-only, 1% risk, $10k paper):** `team01-mexc-majors` (TEAM-01 1h, a tracking bot: it failed the backtest, so this checks live matches the backtest), `pa14-mexc-majors` (PA-14 1d), `base3-mexc-majors` (BASE-3 1d). Detached `nohup` processes with logs in `data/paper-logs/`. They stop on reboot. Restart with `pnpm backtest bot start --id <id>`, which resumes from the stored state.
+
+**Decided 2026-12-08:**
+- Risk **1%/trade**.
+- **Compounding ON for paper/live sizing** (1% of current equity, kept as a toggle).
+- Validation and backtests stay **non-compounding** (R-based gates, as pre-registered).
+- Fees 0.1%/side, slippage 5 bps (10 on stops), max 3 losses/day, live = long-only (MEXC spot).
+
+**Still open:** the team's exact TEAM-01 settings (until then: our interpretation).
+
+**Data:** Binance USDT from Aug 2017 (main) · Coinbase BTC/ETH-USD from Dec 2016 (10-year) · MEXC from 2018–19 (cross-check).

@@ -1,0 +1,148 @@
+{
+  "id": "F4-FALSE-BREAKOUT",
+  "name": "False breakout / trap fade (family F4)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F4",
+  "hypothesis": "On Binance majors 4h, a bar that closed at or above a support zone of >= 2 confirmed swing pivots and is followed by a bar trading more than 0.1 ATR and at most 1 ATR below the zone low, which closes back at or above the zone low with its close in the top quarter of its range (or as a bullish engulfing), entered at the next open with the stop 1 ATR below the spike low and a target at the next zone above taken only if it is at least 2R away (3R when there is none), has positive net expectancy; failed breakouts above resistance mirror it for shorts.",
+  "rules": "4H false-breakout fade: a bar trades more than 0.1 ATR (at most 1 ATR) below a support zone of at least 2 confirmed swing pivots, after closing at or above it the bar before, then closes back at or above the zone low with its close in the top quarter of its range (or as a bullish engulfing); buy the next open. Stop 1 ATR below the spike low; target the next support/resistance zone above, taken only if it is at least 2R away (3R when there is none). Failed breakouts above resistance mirror for shorts.",
+  "implementationNotes": [
+    "Default = the catalog's canonical F4 rule with PA-04's numbers (0.1–1 ATR pierce, CLV >= 0.75 or engulfing, 1-bar reclaim, stop 1 ATR past the spike). PA-04's range context and PowerMove (its card default) and CB-13's range regime are switches, off by default: the cards disagree on context (range for PA-04 / CB-13, with-trend for CB-09, none for CR-13).",
+    "The faded level must have been support: the bar before the pierce closed at or above the zone low (not in the cards; added so a breakout up through a zone from below doesn't count as a failed breakdown).",
+    "Zones are PA D4 pivot zones from confirmed swings (market-zones.ts is not point-in-time). CB-13's \"range boundary\" is the range switch; liquidity pools (equal highs / lows) are not modelled.",
+    "Targets are T-NEXT on the same zones for every setup. PA-04's second target / partial exit at T1 and CR-13's 'pre-breakout range low else 2R' target are not implemented; stopBufferAtr is shared by every setup (CR-13's 0.25 ATR and CB's 0.1 ATR are parameter changes).",
+    "CR-13's filter use (cancelling F5 breakouts) is not a strategy; its fade is the volume setup. Its 'long red bar' is read as a red bar with volume above the VMA closing back through the level.",
+    "IBFB triggers come from the core candlestick-bible detector (P-15/P-16, mother-bar break, close back inside the mother range)."
+  ],
+  "params": {
+    "setup": "level",
+    "trigger": "either",
+    "context": "none",
+    "powerMove": false,
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "minPierceAtr": 0.1,
+    "maxPierceAtr": 1,
+    "reclaimBars": 1,
+    "clvMin": 0.75,
+    "touchTolAtr": 0.1,
+    "stopBufferAtr": 1,
+    "minRR": 2,
+    "fallbackR": 3,
+    "volumePeriod": 20,
+    "breakoutVolMult": 1.5,
+    "weakBars": 2,
+    "confirmWindow": 5
+  },
+  "paramHash": "014db8ba",
+  "interpretedParams": [
+    "context",
+    "swingLookback",
+    "atrPeriod",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "minPierceAtr",
+    "maxPierceAtr",
+    "reclaimBars",
+    "clvMin",
+    "touchTolAtr",
+    "fallbackR",
+    "volumePeriod",
+    "breakoutVolMult",
+    "weakBars",
+    "confirmWindow"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CB-09 and CB-13 name 4H and daily, PA-04's example is WTI daily, CR-13 names no timeframe. Under the batch rule (silent or 'daily or 4h' -> 4h) the family runs on 4h.",
+    "Sides: both. Every card fades failed breaks in both directions (the catalog's spot column notes failed breakdowns are the long side).",
+    "Default variant: setup = level (pierce and reclaim of an S/R zone, PA-04 / CB-13a), trigger = either (CLV >= 0.75 or engulfing), context = none, powerMove = off, with PA-04's numbers (0.1-1 ATR pierce, 1-bar reclaim, stop 1 ATR past the spike). This is the catalog's canonical F4 rule (pierce, close back inside, fade, stop past the spike, next level). PA-04's range-market and PowerMove filters, CB-13's range regime, CB-09's with-trend filter, the IBFB setup (CB-09) and CR-13's volume fakeout are switches: the cards disagree on context, and the canonical rule names none.",
+    "Added beyond the cards: the bar before the pierce must have closed at or above the zone low (the level was support), so a rally up through a zone from below is not read as a failed breakdown.",
+    "PA-04's T1/T2 partial exit and CR-13's own target are not implemented; ATR is Wilder ATR(14) (PA's own period is 20).",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. No default was changed after looking at those outputs (all five wave 4-5 strategies signalled on the synthetic market as first written).",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "Levels come from confirmed swing pivots only (a pivot is used once confirmedIndex <= t). market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

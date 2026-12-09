@@ -1,0 +1,146 @@
+{
+  "id": "F5-BREAKOUT-RETEST",
+  "name": "Breakout and retest of the flipped level (family F5)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F5",
+  "hypothesis": "On Binance majors 4h, after a close >= 0.25 ATR through an S/R zone of >= 2 confirmed pivots and a move >= 1 ATR away from it, the first retest of the flipped zone within 20 bars that prints a pin bar or engulfing bar in the breakout direction, entered at the next open with the stop 1 ATR beyond the farther of the pattern extreme and the zone, and a target at the next S/R zone taken only if it is at least 2R away (3R when there is none), has positive net expectancy.",
+  "rules": "4H breakout and retest: a close at least 0.25 ATR above a support/resistance zone, a move of at least 1 ATR away, then within 20 bars a pullback that touches the broken zone and prints a bullish pin bar or engulfing bar; buy the next open. Stop 1 ATR below the farther of the pattern low and the zone; target the next confirmed swing level, taken only if it is at least 2R away (3R when there is none). The setup dies on a close more than 1 ATR back below the zone. Shorts mirror.",
+  "implementationNotes": [
+    "Levels are horizontal PA D4 pivot zones only. CR-08's descending trendline / triangle edge is not built, and CB-12's range precondition (F-6 range height) is not checked: any zone of >= 2 pivots can be broken.",
+    "PA-11's X-SWING target at the post-breakout high becomes T-NEXT on PA D4 zones (>= zoneMinSwings confirmed pivots, as for the broken level), so the post-breakout high is a target only once it is part of a confirmed zone. PA-11's stage-based choice of the trail is not modelled; exit = trail is a switch.",
+    "Rejection triggers come from the core candlestick-bible detector (P-08/P-09, P-01/P-02); PA's T_bull set (piercing, tweezer, morning star) and StrongRejection are left out.",
+    "CB-08's ibWindow (mother = the breakout bar or one of the next bars) is replaced by the shared retest rule: the mother must be a retest bar after the minimum excursion. Set minExcursionAtr = 0 to let the breakout bar's successor act as mother.",
+    "CB-12 voids a retest on a close 0.5 ATR back inside the range; the shared rule uses failCloseAtr (PA-11: 1 ATR beyond the zone). Inside-bar orders are cancelled intrabar when the mother low trades first.",
+    "PA-07 (post-breakout buildup on the flipped level) is a compression breakout and is left to F6's box setup. CR-08's stop-on-break entry variant is not implemented."
+  ],
+  "params": {
+    "trigger": "rejection",
+    "pattern": "either",
+    "exit": "target",
+    "breakoutVolume": false,
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "breakCloseAtr": 0.25,
+    "minExcursionAtr": 1,
+    "retestBars": 20,
+    "touchTolAtr": 0.25,
+    "failCloseAtr": 1,
+    "volumePeriod": 20,
+    "orderBars": 3,
+    "stopAnchor": "farther",
+    "stopBufferAtr": 1,
+    "minRR": 2,
+    "fallbackR": 3,
+    "trailAtrMult": 3
+  },
+  "paramHash": "8f0e4149",
+  "interpretedParams": [
+    "breakoutVolume",
+    "swingLookback",
+    "atrPeriod",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "breakCloseAtr",
+    "minExcursionAtr",
+    "retestBars",
+    "touchTolAtr",
+    "failCloseAtr",
+    "volumePeriod",
+    "orderBars",
+    "stopAnchor",
+    "fallbackR"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CR-08 and CB-08 name 4H explicitly; CB-12 says 4H and daily; PA-11 and PA-07 are daily. The cards that name a timeframe set 4h.",
+    "Sides: both. Every card is two-sided (breakouts above resistance and breakdowns below support).",
+    "Default variant: trigger = rejection (pin bar or engulfing), exit = target, no breakout-volume filter, with PA-11's numbers (0.25 ATR break close, 1 ATR excursion, 20-bar retest window, 0.25 ATR touch tolerance, 1 ATR fail close, stop 1 ATR past the zone). The catalog's canonical rule names the rejection candle first; CR-08's close-back trigger, CB-08's inside-bar break, the ATR trail and the CR-08/CR-13 breakout-volume filter are switches.",
+    "Only the first trigger after a breakout is traded; the setup dies on a close more than 1 ATR back through the zone. PA-07 (buildup on the flipped level) is left to F6.",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. One design choice followed the synthetic test: T-NEXT target levels are S/R zones of >= 2 confirmed pivots (the same PA D4 zones used as entry levels) rather than single pivots, applied to all four family strategies (F1, F5, F6, F7), because with single pivots F1 produced no signal on the synthetic market.",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "S/R zones come from confirmed swing pivots (Swing(5), clustered within 0.5 ATR, >= 2 pivots, padded to 0.25 ATR) over the last 300 bars. market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

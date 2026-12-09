@@ -1,0 +1,134 @@
+{
+  "id": "CB-02",
+  "name": "Pullback to the 8/21 SMA in a trend (pin bar or engulfing)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/candlestick-bible.md#cb-02",
+  "family": "F2",
+  "hypothesis": "On crypto majors 4h, a pin bar or engulfing bar touching SMA8 or SMA21 in a 4h trend aligned with the daily trend (weekly not against), taken only when the next S/R level is at least 2R away, has positive net expectancy.",
+  "rules": "4H trend pullback: with SMA21 rising, price above it, rising swing structure and the daily trend up (weekly not down), buy after a bullish pin bar or engulfing bar that touches SMA8 or SMA21. Stop just past the pattern; target the next S/R level, taken only if it is at least 2R away. Shorts mirror.",
+  "implementationNotes": [
+    "E-PIN-C's \"cancel if price reaches the target first\" is not modelled: the limit simply expires after limitBars.",
+    "The book's requireNoStaticLevel switch (use the 21 MA only when no static level can be drawn) is untestable and not implemented (its default is off).",
+    "T-NEXT zones come from confirmed swing pivots (4H, 1D, 1W), not from hand-drawn levels."
+  ],
+  "params": {
+    "maFast": 8,
+    "maSlow": 21,
+    "maTouch": "either",
+    "slopeBars": 5,
+    "signal": "both",
+    "touchTolAtr": 0.1,
+    "minRR": 2,
+    "swingLookback": 5,
+    "stopBufferAtr": 0.1,
+    "entryMode": "aggressive",
+    "limitBars": 3,
+    "fallbackR": 3,
+    "topDown": true,
+    "rangeFilter": true,
+    "rangeLookback": 100,
+    "rangeMinTouches": 2,
+    "rangeMinHeightAtr": 4,
+    "boundaryBandAtr": 0.5,
+    "zoneLookback": 300,
+    "zoneClusterPct": 0.3,
+    "dojiExit": false
+  },
+  "paramHash": "22aa95f0",
+  "interpretedParams": [
+    "slopeBars",
+    "touchTolAtr",
+    "swingLookback",
+    "stopBufferAtr",
+    "limitBars",
+    "fallbackR",
+    "topDown",
+    "rangeLookback",
+    "rangeMinHeightAtr",
+    "boundaryBandAtr",
+    "zoneLookback",
+    "zoneClusterPct",
+    "dojiExit"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": ["1d", "1w"]
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "S/R zones come from confirmed swing pivots (4h, 1d, 1w), not hand-drawn levels."
+  ]
+}

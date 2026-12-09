@@ -1,0 +1,158 @@
+{
+  "id": "F1-LEVEL-PULLBACK",
+  "name": "Trend pullback to a level + pin bar or engulfing (family F1)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F1",
+  "hypothesis": "On Binance majors 4h, in a confirmed-swing uptrend (downtrend), a bullish (bearish) pin bar or engulfing bar whose extreme pulls back into a support (resistance) zone of >= 2 confirmed swing pivots, entered at the next open with the stop 1 ATR beyond the farther of the pattern extreme and the zone, and a target at the next S/R zone taken only if it is at least 2R away (3R when there is none), has positive net expectancy.",
+  "rules": "4H trend pullback to a level: with rising confirmed swing highs and lows, buy the next open after a bullish pin bar or engulfing bar whose low pulls back into a support zone (or a Fibonacci 50–61.8% band / trendline, by switch). Stop 1 ATR beyond the farther of the pattern low and the zone; target the next confirmed swing level above, taken only if it is at least 2R away (3R when there is none). Shorts mirror.",
+  "implementationNotes": [
+    "Triggers come from the core candlestick-bible detector (P-08/P-09, P-01/P-02). PA-01's D3 T_bull set (piercing, tweezer, morning star; hammer CLV rule) and CR-04's hanging man / inverted hammer are left out: the family trigger is \"pin bar or engulfing\".",
+    "Trend = confirmed swing structure on the signal timeframe. PA-15's stage classifier is not used; CB's F-2 top-down is the topDown switch (off by default).",
+    "confirm = next-candle uses CR-04's \"full-on-break\" entry mode: one stop order at the pattern's far end for the next bar. The scaled 50/50 entry, the volume (V > VMA), RSI/MA confluence and the 3-bar follow-through exit of CR-04 are not implemented.",
+    "E-PIN-C's \"cancel if price reaches the target first\" is not modelled: the limit simply expires after limitBars. Engulfing patterns always enter at market (E-ENG).",
+    "PA-01's two-target split (50% at T1) is not implemented (no partial exits); X-SWING targets are replaced by T-NEXT, without PA's 0.1 ATR pull-in.",
+    "T-NEXT levels are the same PA D4 zones (>= zoneMinSwings confirmed pivots) as the zone location, so a lone swing pivot is not a target level (with a ~1 ATR stop, single pivots blocked every setup on the synthetic test market through the 2R gate).",
+    "Zones, levels, Fibonacci legs and trendlines use confirmed swing pivots only; market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time).",
+    "PA-01's optional PowerMove / SignificantZone / StrongRejection filters and CB's F-10 confluence count are not implemented."
+  ],
+  "params": {
+    "pattern": "either",
+    "confirm": "none",
+    "entry": "market",
+    "location": "zone",
+    "topDown": false,
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "pullbackBars": 3,
+    "touchTolAtr": 0.1,
+    "maxPierceAtr": 1,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "zoneFatigue": false,
+    "fatigueBars": 50,
+    "fatigueTests": 3,
+    "fatigueGapBars": 3,
+    "fibLow": 0.5,
+    "fibHigh": 0.618,
+    "minLegAtr": 3,
+    "lineMinGapBars": 10,
+    "lineViolationAtr": 0.25,
+    "stopAnchor": "farther",
+    "stopBufferAtr": 1,
+    "limitBars": 3,
+    "minRR": 2,
+    "fallbackR": 3
+  },
+  "paramHash": "62a92ccc",
+  "interpretedParams": [
+    "topDown",
+    "swingLookback",
+    "atrPeriod",
+    "pullbackBars",
+    "touchTolAtr",
+    "maxPierceAtr",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "zoneFatigue",
+    "fatigueBars",
+    "fatigueTests",
+    "fatigueGapBars",
+    "minLegAtr",
+    "lineMinGapBars",
+    "lineViolationAtr",
+    "limitBars",
+    "fallbackR"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": ["1d", "1w"]
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CB-01/03/04/05 name '4H and daily', PA-01's examples are daily FX and CR-04 names no timeframe. Under the batch rule (silent or 'daily or 4h' -> 4h) the family runs on 4h.",
+    "Sides: both. Every card in the family is two-sided (buy pullbacks to support in uptrends, sell pullbacks to resistance in downtrends).",
+    "Default variant: pattern = either, confirm = none, entry = market, location = zone, topDown = off. This is the family's canonical rule as written in STRATEGY-CATALOG.md section 2 (trend -> pullback into an S/R zone -> pin bar or engulfing -> next open -> stop ~1 ATR past pattern/zone -> next level, min 2R). Fib band (CB-04), trendline (CB-05), next-candle confirmation (CR-04), the 50% limit entry (E-PIN-C) and CB's F-2 top-down filter are switches, not the default.",
+    "Stop: 1 ATR beyond the farther of the pattern extreme and the zone edge (PA-01 / PA D6, matching the catalog's \"~1 ATR\"); the CB cards use 0.1 ATR past the pattern, available as stopAnchor/stopBufferAtr variants.",
+    "The trendline location (CB-05) was cheap and causal (two last confirmed swing lows, no close through the line since the first anchor), so it is implemented as a switch rather than skipped.",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. One design choice followed the synthetic test: T-NEXT target levels are S/R zones of >= 2 confirmed pivots (the same PA D4 zones used as entry levels) rather than single pivots, applied to all four family strategies (F1, F5, F6, F7), because with single pivots F1 produced no signal on the synthetic market.",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "S/R zones come from confirmed swing pivots (Swing(5), clustered within 0.5 ATR, >= 2 pivots, padded to 0.25 ATR) over the last 300 bars. market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

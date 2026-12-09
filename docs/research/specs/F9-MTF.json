@@ -1,0 +1,146 @@
+{
+  "id": "F9-MTF",
+  "name": "Multi-timeframe pattern / level (family F9)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F9",
+  "hypothesis": "On Binance majors, when yesterday's closed daily candle is a bullish pin bar (hammer), a bullish engulfing or a morning star (core candlestick-bible detector), buying at today's 00:00 UTC open with the stop 0.25 ATR(14) below the lowest low of the pattern bars and selling at today's daily close has positive net expectancy. Long only.",
+  "rules": "Daily pattern, next-day hold (CR-06): when yesterday's closed daily candle is a bullish pin bar (hammer), a bullish engulfing or a morning star, buy at today's 00:00 UTC open with a stop 0.25 ATR below the lowest low of the pattern bars, and exit at today's daily close. Long only.",
+  "implementationNotes": [
+    "Default mode = CR-06, the catalog's first Wave 5 test; it is long only, as the card is. `sides` lists both because the weekly-level mode is two-sided; the short-side ablation of the default is empty.",
+    "CR-06 is run as a 1D strategy with a 1-bar time stop: the stop is checked on the daily bar's low (touched any time that day = stopped, at the stop price plus slippage) and the exit is the daily close at 24:00 UTC instead of 23:55. entry_delay_h and exit_before_close_min are not modelled; the stop: none variant is not available (the engine needs a stop).",
+    "CR-06's BTC context filter is not implemented: a strategy sees only its own symbol. The pattern definitions are the core candlestick-bible detector's (P-08 pin = hammer geometry, P-01, P-06), since CR-06 only names the patterns.",
+    "CB-14 weekly bars are resampled from the daily series inside the strategy (no 1w HTF is declared, which keeps the MEXC 1h cross-feed usable); with warmupBars 30 the first months of each symbol have few or no weekly zones. Its stop option past the weekly zone's far edge is not implemented.",
+    "PA-05 (daily area of value + 4H 1-2-3 break with a sell-stop) is not implemented: it needs a 4H base with a daily HTF, a different base timeframe from CR-06 and CB-14."
+  ],
+  "params": {
+    "mode": "daily-pattern",
+    "patterns": "all",
+    "priorDecline": false,
+    "signal": "any",
+    "requireWeeklyRejection": true,
+    "atrPeriod": 14,
+    "stopBufferAtr": 0.25,
+    "holdBars": 1,
+    "swingLookback": 5,
+    "wSwingLookback": 3,
+    "wZoneLookback": 104,
+    "wZoneMinTouches": 2,
+    "wRejectionWickPct": 0.5,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "touchTolAtr": 0.1,
+    "wStopBufferAtr": 0.1,
+    "minRR": 2,
+    "fallbackR": 3
+  },
+  "paramHash": "8d544edb",
+  "interpretedParams": [
+    "mode",
+    "priorDecline",
+    "atrPeriod",
+    "stopBufferAtr",
+    "holdBars",
+    "swingLookback",
+    "wSwingLookback",
+    "wZoneLookback",
+    "wZoneMinTouches",
+    "wRejectionWickPct",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "touchTolAtr",
+    "wStopBufferAtr",
+    "fallbackR"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 1d with a 1-bar time stop, as the batch specifies for CR-06 (a daily signal held for one day). The engine checks the stop against the daily low (touched any time that day = stopped at the stop price plus stop slippage) and exits at the daily close (24:00 UTC rather than the card's 23:55). entry_delay_h and exit_before_close_min are not modelled.",
+    "Sides: long only in the default mode, as CR-06 is written (the catalog marks it spot-friendly). The strategy declares both sides because its non-default weekly-level mode (CB-14) is two-sided; the short-side ablation of this pre-registered variant is empty by construction.",
+    "Default variant: mode = daily-pattern (CR-06), patterns = all three, priorDecline = off, holdBars = 1. CR-06 is the catalog's first Wave 5 test and the F9 row's own example. CB-14 (daily reversal pattern inside a weekly zone, with weekly bars resampled from the daily series inside the strategy) is the weekly-level switch; PA-05 (daily area of value with a 4H 1-2-3 break) is not implemented because it needs a 4H base.",
+    "CR-06's BTC context filter is not implemented: a strategy only sees its own symbol, so every symbol trades its own pattern. The stop is our interpretation (the card says only 'below the pattern's low'); the buffer is crypto-part1's default 0.25 ATR.",
+    "The default engine risk rules apply: after a stopped trade the symbol sits out 3 daily bars (cooldownBarsAfterLoss = 3).",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. No default was changed after looking at those outputs (all five wave 4-5 strategies signalled on the synthetic market as first written).",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "Levels come from confirmed swing pivots only (a pivot is used once confirmedIndex <= t). market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

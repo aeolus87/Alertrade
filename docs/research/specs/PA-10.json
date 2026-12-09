@@ -1,0 +1,134 @@
+{
+  "id": "PA-10",
+  "name": "MA pullback bounce (healthy → MA50, weak → MA200 / support)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/sources/price-action-secrets.md#pa-10",
+  "family": "F2",
+  "hypothesis": "On crypto majors 1d, a bullish reversal pattern at the MA50 after a healthy pullback, or at the MA200 / a support zone after a weak one (shorts mirrored), stopped 1 ATR beyond the pattern and level and targeting the prior trend extreme, has positive net expectancy.",
+  "rules": "In an uptrend, classify the pullback (healthy: shallow and near MA50; weak: deep), then buy the next open after a bullish reversal pattern at MA50 (healthy) or MA200 / a support zone (weak). Stop 1 ATR below the pattern and the level; target just under the prior trend high. Shorts mirror.",
+  "implementationNotes": [
+    "The card's HYBRID exit (50% at the target, rest trailed) is not implemented: the engine has no partial exits.",
+    "Healthy-trend trailing \"if the higher timeframe is strong\" is a switch (healthyExit), not an automatic HTF check."
+  ],
+  "params": {
+    "maType": "sma",
+    "healthyMa": 50,
+    "weakMa": 200,
+    "strongMa": 20,
+    "maTolAtr": 0.25,
+    "stopAtrMult": 1,
+    "healthyExit": "swing",
+    "trailAtrMult": 3,
+    "atrPeriod": 20,
+    "swingK": 5,
+    "requireMaTouch": true,
+    "gapAsWeak": true,
+    "useZones": true,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25,
+    "flipCloseAtr": 0.25,
+    "targetPullInAtr": 0.1,
+    "requireBullClose": false,
+    "engulfMode": "body",
+    "priorMoveBars": 5
+  },
+  "paramHash": "6275f9c0",
+  "interpretedParams": [
+    "maTolAtr",
+    "swingK",
+    "requireMaTouch",
+    "gapAsWeak",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr",
+    "flipCloseAtr",
+    "targetPullInAtr",
+    "requireBullClose",
+    "engulfMode",
+    "priorMoveBars"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "1d",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Stage-0 pre-registration did not happen before the first exploratory backtests (2026-12-08). This spec is written before the first validation run and fixes the default parameters as they stood; nothing was tuned.",
+    "The card's hybrid exit (50% at the target, the rest trailed) is not implemented: the engine has no partial exits."
+  ]
+}

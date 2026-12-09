@@ -1,0 +1,140 @@
+{
+  "id": "F7-FRESH-ZONE",
+  "name": "First return to a fresh supply/demand zone (family F7)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F7",
+  "hypothesis": "On Binance majors 4h, the first return to a fresh demand (supply) zone, defined as a 1-3 bar small-body base (body <= 0.5 ATR) that price leaves with a close >= 2 ATR beyond it within 3 bars, confirmed by a bullish (bearish) engulfing bar on that first return and entered at the next open with the stop 0.1 ATR past the farther of the zone and the pattern, and a target at the next S/R zone taken only if it is at least 2R away (3R when there is none), has positive net expectancy.",
+  "rules": "4H fresh supply/demand zones: a small base (1–3 small-body bars) that price leaves by at least 2 ATR within 3 bars. On the first return to a demand zone, buy the next open after a bullish engulfing whose low reaches the zone and whose close is above the zone midpoint. Stop just past the zone or the pattern, whichever is further; target the next confirmed swing level, taken only if it is at least 2R away (3R when there is none). Supply zones mirror for shorts.",
+  "implementationNotes": [
+    "Zones are built on the signal timeframe (4H); CB-06's zoneTf = 1d variant and CR-09's weekly zones are not implemented (CR-09 on 1W would give a handful of trades).",
+    "\"First return only\" is strict: the zone is consumed on the first bar whose range reaches it, so the trigger must complete on that bar (or, for the 2-bar engulfing, on the bar after it).",
+    "CR-09's SMA100/200 location, DCA entries, stop-less variant and ATH exit are not implemented; the engine requires a hard stop, so CR-09's weekly-close stop becomes the shared intrabar stop.",
+    "Unmitigated order blocks (CB-06's stand-in) are not used; zones come from the base/departure rule only."
+  ],
+  "params": {
+    "trigger": "engulfing",
+    "rsiExit": false,
+    "atrPeriod": 14,
+    "baseMaxBars": 3,
+    "baseBodyAtr": 0.5,
+    "departureBars": 3,
+    "departureAtr": 2,
+    "zoneMaxAgeBars": 300,
+    "stopBufferAtr": 0.1,
+    "swingLookback": 5,
+    "levelLookback": 300,
+    "levelClusterAtr": 0.5,
+    "levelMinSwings": 2,
+    "levelMinWidthAtr": 0.25,
+    "minRR": 2,
+    "fallbackR": 3,
+    "rsiPeriod": 14,
+    "rsiOverbought": 70
+  },
+  "paramHash": "61ed4f31",
+  "interpretedParams": [
+    "rsiExit",
+    "atrPeriod",
+    "baseMaxBars",
+    "baseBodyAtr",
+    "departureBars",
+    "departureAtr",
+    "zoneMaxAgeBars",
+    "stopBufferAtr",
+    "swingLookback",
+    "levelLookback",
+    "levelClusterAtr",
+    "levelMinSwings",
+    "levelMinWidthAtr",
+    "fallbackR",
+    "rsiPeriod",
+    "rsiOverbought"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "4h",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 4h, decided from the card text before any result: CB-06 names 4H and daily; CR-09 is a weekly position trade (about 260 weekly bars per symbol in-sample, far too few trades for the 200-trade bar). With CB-06 naming 4H and the batch rule preferring 4h for daily-or-4h cards, the family runs on 4h.",
+    "Sides: both. CB-06 trades demand (long) and supply (short) zones; CR-09 is long-only, but the family is two-sided (the catalog's spot column only notes that the demand side is spot-tradeable).",
+    "Default variant: trigger = engulfing (CB-06), no RSI exit. CB-06 is the card with a mechanical trigger on the signal timeframe; CR-09's reclaim trigger and RSI-overbought exit are switches.",
+    "No trend filter: neither card has one. A zone is eligible only after its departure bar has closed, is consumed by the first bar that reaches it, and expires after 300 bars (zoneMaxAgeBars, our interpretation).",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. One design choice followed the synthetic test: T-NEXT target levels are S/R zones of >= 2 confirmed pivots (the same PA D4 zones used as entry levels) rather than single pivots, applied to all four family strategies (F1, F5, F6, F7), because with single pivots F1 produced no signal on the synthetic market.",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "S/R zones come from confirmed swing pivots (Swing(5), clustered within 0.5 ATR, >= 2 pivots, padded to 0.25 ATR) over the last 300 bars. market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

@@ -1,0 +1,82 @@
+# Our own strategies
+
+These are strategies we designed ourselves, as opposed to ones taken from a book, a course or the team.
+
+They follow the same rules as everything else:
+
+- the spec is pre-registered before the first real-data run;
+- every run is logged in REGISTER.md;
+- the gates are the same as for every other strategy;
+- each one counts as a trial in the deflated-Sharpe total.
+
+---
+
+## AT-01: trend-regime breakout with an ATR chandelier
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-01@binance-top30-pit.json`](specs/AT-01@binance-top30-pit.json) (engine revision 2026-12-08: random slot order, seed 1). Code: `packages/backtest/src/strategies/at-01-regime-breakout.ts`. Before the spec, it ran only in unit tests on synthetic candles.
+
+### Rules (daily, long only)
+
+| Part         | Rule                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| Regime       | EMA(50) above EMA(200) on the signal close                                                  |
+| Setup        | the close is above every close of the prior 50 days                                         |
+| Entry        | market, next open                                                                           |
+| Initial stop | signal close − 3 × ATR(20)                                                                  |
+| Trail        | 3 × ATR(20) below each close, raised only (a chandelier on closes)                          |
+| Exit         | the stop, or the next open after EMA(50) closes below EMA(200)                              |
+| Sizing       | engine: 1% risk per trade on the stop distance; up to 5 positions; fair (seeded) slot order |
+
+### Why each piece is there
+
+**What we already measured**
+
+- On the survivorship-free top-30 universe, the only two strategies with a positive estimate are slow, daily, long-only trend followers: BASE-3 and PA-14.
+- Everything faster or counter-trend lost money after costs.
+- Both survivors have the same weakness: too few trades, carried by a handful of outliers.
+  - On top-30, 3 of BASE-3's trades carry 88% of its net R.
+  - PA-14's confidence interval still includes zero.
+
+**What each rule does**
+
+1. **The regime filter (EMA 50 > 200)** keeps the one filter that held up, and stays out of long bear phases. It's BASE-3's filter.
+2. **The entry on a fresh 50-day closing high** is the main change from BASE-3.
+   - BASE-3 buys as soon as the filter flips and holds through every pullback.
+   - AT-01 waits for momentum to resume, so it enters more often and on more coins.
+   - The goal is more independent trades and less dependence on 3 outliers.
+3. **The stop and trail scale with volatility (3 × ATR(20)).**
+   - PA-14's fixed 20% trail is too wide for a quiet large-cap and too tight for a volatile small-cap.
+   - Scaling by ATR keeps the risk per trade comparable across coins.
+   - Locking in gains and re-entering on the next breakout replaces BASE-3's long giveback.
+4. **No profit target.** Trend returns are fat-tailed, and capping winners kills the edge that exists.
+5. **Daily bars, long only.** Costs killed every shorter timeframe we tried, and the live venue (MEXC spot) is long only.
+
+### What is ours and what is borrowed
+
+- The building blocks are standard: EMA 50/200 regime, Donchian-style breakout, chandelier exit.
+- The defaults are the textbook values, picked before any AT-01 run. They were not fitted.
+- **Disclosure:** the design was informed by the 2019–2024 in-sample results of BASE-3 and PA-14. AT-01's in-sample numbers are therefore biased upward. The evidence that counts is, in order:
+  1. out of sample (2024-01 → 2025-06);
+  2. the cross-feed;
+  3. the sealed period (from 2025-06);
+  4. forward paper trading.
+
+### Hypothesis
+
+On `binance-top30-pit` daily bars, the rules above earn positive net expectancy after costs:
+
+- at least +0.10R per trade over at least 200 trades;
+- profit factor of at least 1.25;
+- at least 3 of 5 years positive;
+- no symbol above 40% of profit;
+- beats matched random entries.
+
+It must then survive the robustness, OOS and sealed gates (BACKTEST-PLAN §3).
+
+**The other half of the claim:** AT-01 spreads its profit over many more trades than BASE-3. That will be reported as the share of net R carried by the top 3 trades, and that share should be well under BASE-3's 88%.
+
+### Trial accounting
+
+- AT-01 is a user-requested trial, on top of the plan of 6.
+- If it fails, it is logged like every other failure.
+- A variant counts as a new trial only if it changes a rule. Re-running the same rules on another universe or the sealed period is not a new trial.

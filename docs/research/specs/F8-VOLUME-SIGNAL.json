@@ -1,0 +1,144 @@
+{
+  "id": "F8-VOLUME-SIGNAL",
+  "name": "Confused-volume reversal / continuation (family F8)",
+  "registered": "2026-12-08",
+  "status": "pre-registered (stage 0); commit this file before validating",
+  "source": "docs/research/STRATEGY-CATALOG.md#2-families--test-the-idea-once-not-48-times",
+  "family": "F8",
+  "hypothesis": "On Binance majors 15m, in a confirmed-swing uptrend (downtrend), a red (green) confused-volume bar (volume >= 1.5x its 20-bar average, body <= 35% of its range) is followed by the bar that decides: if that bar is red (green) on above-average volume, a short (long) at the next open with the stop 0.25 ATR beyond the 5-bar extreme and a 2R target (or a nearer zone >= 1.5R away); if it trades on below-average volume, a long (short) at the next open after the first close beyond the confused bar within 5 bars, with the stop 0.25 ATR beyond the lower (higher) of the extreme since the confused bar and the last confirmed swing, and the last confirmed swing high (low) as target if >= 1.5R away, else 2R. Both branches together have positive net expectancy.",
+  "rules": "15m confused volume: in an uptrend (rising confirmed swing highs and lows), a red bar with a small body (<= 35% of its range) on volume >= 1.5x its 20-bar average lets the next bar decide. If the next bar is red on above-average volume, short the following open (stop above the 5-bar high, target 2R or a nearer support zone >= 1.5R away). If the next bar trades on below-average volume, buy the next open after the first close above the confused bar's high within 5 bars (stop under the low since the confused bar or the last swing low, target the last swing high if >= 1.5R away, else 2R). Downtrends mirror with a green confused bar.",
+  "implementationNotes": [
+    "Default mode = both, from the source: crypto-part1's red flag 9 says the confused bar reads both ways in a trend and that CR-11 and CR-12 'have to be tested together and judged on net expectancy'. Both cards default to the in-trend case (CR-11 variant b, CR-12 variant 1), which are the two outcomes of the same bar.",
+    "Timeframe 15m: both cards name it (CR-11 tf 15m, CR-12 tf 15m). No time stop: neither card states one.",
+    "CR-11's require_inclining option, CR-12's variant 2 (inclining green volume) and its trailing-stop exit, and the ambiguous p. 108 side note are not implemented.",
+    "Trend is confirmed swing structure on the signal timeframe, checked at the confused bar only; the CR-12 setup is not cancelled by a later close below the confused bar.",
+    "Zones for the CR-11 target are PA D4 pivot zones from confirmed swings (market-zones.ts is not point-in-time). Volume is the traded venue's own (Binance), as the author asks."
+  ],
+  "params": {
+    "mode": "both",
+    "swingLookback": 5,
+    "atrPeriod": 14,
+    "volumePeriod": 20,
+    "volMult": 1.5,
+    "bodyMax": 0.35,
+    "triggerWindow": 5,
+    "confirmWindow": 3,
+    "reversalStopBars": 5,
+    "declineBars": 10,
+    "declineAtr": 2,
+    "stopBufferAtr": 0.25,
+    "targetR": 2,
+    "minLevelR": 1.5,
+    "zoneLookback": 300,
+    "zoneClusterAtr": 0.5,
+    "zoneMinSwings": 2,
+    "zoneMinWidthAtr": 0.25
+  },
+  "paramHash": "afb7b501",
+  "interpretedParams": [
+    "mode",
+    "swingLookback",
+    "atrPeriod",
+    "volumePeriod",
+    "volMult",
+    "bodyMax",
+    "triggerWindow",
+    "confirmWindow",
+    "reversalStopBars",
+    "declineBars",
+    "declineAtr",
+    "stopBufferAtr",
+    "targetR",
+    "minLevelR",
+    "zoneLookback",
+    "zoneClusterAtr",
+    "zoneMinSwings",
+    "zoneMinWidthAtr"
+  ],
+  "universe": {
+    "exchange": "binance",
+    "basket": "majors",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT",
+      "SOLUSDT",
+      "DOGEUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT"
+    ]
+  },
+  "timeframe": {
+    "interval": "15m",
+    "htf": []
+  },
+  "engine": {
+    "costs": {
+      "takerFeePct": 0.1,
+      "makerFeePct": 0.1,
+      "slippageBps": 5,
+      "stopSlippageBps": 10
+    },
+    "risk": {
+      "initialEquity": 10000,
+      "riskPct": 1,
+      "compounding": false,
+      "maxConcurrentPositions": 5,
+      "maxLossesPerDay": 3,
+      "cooldownBarsAfterLoss": 3,
+      "allowShorts": true,
+      "maxNotionalPct": 100
+    }
+  },
+  "splits": {
+    "inSample": "2019-01-01 → 2024-01-01 (exclusive); earlier bars only as indicator warm-up",
+    "outOfSample": "2024-01-01 → 2025-06-01 (exclusive)",
+    "sealed": "2025-06-01 → last closed bar, opened once"
+  },
+  "passBars": {
+    "stage1": {
+      "minTrades": 200,
+      "minExpectancyR": 0.1,
+      "minProfitFactorR": 1.25,
+      "minPositiveYears": "3 of 5 (2019, 2020, 2021, 2022, 2023)",
+      "maxSymbolProfitShare": 0.4
+    },
+    "robustness": {
+      "perturbation": "±20% per numeric parameter, one at a time",
+      "minNeighbourRatio": 0.7,
+      "costMultiplier": 2,
+      "costsX2": "expectancy > 0",
+      "monteCarloRuns": 1000,
+      "monteCarloP95MaxDrawdownPct": "< 30"
+    },
+    "placebo": {
+      "runs": 1000,
+      "beat": "expectancy > p95 of placebo expectancy",
+      "tradeTolerance": 0.1
+    },
+    "oos": {
+      "expectancyR": "> 0",
+      "minRatioToIs": 0.5,
+      "minProfitFactorR": 1.1
+    },
+    "crossFeed": {
+      "sameSign": true,
+      "maxRatio": 2
+    },
+    "deflatedSharpe": "informational until the portfolio stage (stage 7)"
+  },
+  "priorRuns": [],
+  "caveats": [
+    "Timeframe 15m, decided from the card text before any result: CR-11 and CR-12 both give tf 15m as the default of their sweep.",
+    "Sides: both. Both cards describe the mirror for downtrends.",
+    "Default variant: mode = both (CR-11 variant b and CR-12 variant 1 together), from crypto-part1's red flag 9, which says the two have to be tested together and judged on net expectancy. In the in-trend case the two cards are the two outcomes of the same confused bar (the next bar above vs below its volume average), so they never both fire on one bar. CR-11's exhaustion variant (a) is a separate mode.",
+    "CR-11's require_inclining option, CR-12's variant 2 (inclining green volume) and trailing exit, and the ambiguous p. 108 side note are not implemented. No time stop (neither card states one).",
+    "Trend = the last two confirmed Swing(5) highs and lows on the 15m series, read at the confused bar. CR-11 target zones are PA D4 pivot zones (>= 2 confirmed Swing(5) pivots within 0.5 ATR over 300 bars, padded to 0.25 ATR). Volume is Binance's own, as the author asks.",
+    "Written before any run on real market data: the implementation has only seen the synthetic lookahead-test market and hand-built unit-test bars. No default was changed after looking at those outputs (all five wave 4-5 strategies signalled on the synthetic market as first written).",
+    "Only the default variant is pre-registered here. Any switch (string or boolean parameter) or parameter change is a separate trial and is logged as one by the validate command.",
+    "Levels come from confirmed swing pivots only (a pivot is used once confirmedIndex <= t). market-zones.ts is not used because its zone builder reads every candle it is given (not point-in-time)."
+  ]
+}

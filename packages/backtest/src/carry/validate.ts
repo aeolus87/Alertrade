@@ -213,6 +213,8 @@ export function validateCarry(o: {
   placeboRuns?: number
   /** Position management (AT-07 onward); AT-06 ran without. */
   mechanics?: CarryMechanics
+  /** Gate costs ×2, the placebo and the baselines out of sample too (AT-08 onward). */
+  strictOos?: boolean
 }): CarryValidation {
   const base = simulateCarry(o.input, o.params, o.costs, o)
   const analysisOf = (r: CarryRun) =>
@@ -228,6 +230,48 @@ export function validateCarry(o: {
   const annual = summary.annualReturnPct
   let placebo: CarryValidation['placebo'] = null
   const neighbours: CarryValidation['neighbours'] = []
+
+  const pushCostsX2 = () => {
+    const doubled: CarryCosts = {
+      spotFeePct: o.costs.spotFeePct * 2,
+      perpFeePct: o.costs.perpFeePct * 2,
+      slippageBps: o.costs.slippageBps * 2,
+    }
+    const costly = analysisOf(simulateCarry(o.input, o.params, doubled, o)).stats.annualReturnPct
+    gates.push(
+      gate(
+        'C2b-costs-x2',
+        'Robustness: costs ×2',
+        costly > 0 ? 'pass' : 'fail',
+        { annualReturnPct: costly },
+        'annual net return > 0 with fees and slippage doubled',
+        [`${pct(costly)} per year at double costs`],
+      ),
+    )
+  }
+  const pushPlacebo = () => {
+    const runs = o.placeboRuns ?? CARRY_GATES.placeboRuns
+    const nets = placeboNets(o.input, base, runs, CARRY_GATES.placeboSeed)
+    placebo = {
+      runs,
+      seed: CARRY_GATES.placeboSeed,
+      p50: quantileSorted(nets, 0.5),
+      p95: quantileSorted(nets, CARRY_GATES.placeboPercentile),
+      strategy: summary.totalNet,
+    }
+    gates.push(
+      gate(
+        'C3-placebo',
+        `Placebo: same days, random coins (${runs}×)`,
+        summary.totalNet > placebo.p95 ? 'pass' : 'fail',
+        { ...placebo },
+        'net P&L above the 95th percentile of random-coin carry over the same entry and exit days',
+        [
+          `strategy ${summary.totalNet.toFixed(0)} $ vs placebo median ${placebo.p50.toFixed(0)} $, p95 ${placebo.p95.toFixed(0)} $`,
+        ],
+      ),
+    )
+  }
 
   if (o.stage === 'is') {
     gates.push(
@@ -304,44 +348,9 @@ export function validateCarry(o: {
         neighbours.map((n) => `${n.key}=${n.value}: ${pct(n.annualReturnPct)}`),
       ),
     )
-    const doubled: CarryCosts = {
-      spotFeePct: o.costs.spotFeePct * 2,
-      perpFeePct: o.costs.perpFeePct * 2,
-      slippageBps: o.costs.slippageBps * 2,
-    }
-    const costly = analysisOf(simulateCarry(o.input, o.params, doubled, o)).stats.annualReturnPct
-    gates.push(
-      gate(
-        'C2b-costs-x2',
-        'Robustness: costs ×2',
-        costly > 0 ? 'pass' : 'fail',
-        { annualReturnPct: costly },
-        'annual net return > 0 with fees and slippage doubled',
-        [`${pct(costly)} per year at double costs`],
-      ),
-    )
+    pushCostsX2()
     gates.push(carryBootstrapGate(analysis, o.params.positionPct, true))
-    const runs = o.placeboRuns ?? CARRY_GATES.placeboRuns
-    const nets = placeboNets(o.input, base, runs, CARRY_GATES.placeboSeed)
-    placebo = {
-      runs,
-      seed: CARRY_GATES.placeboSeed,
-      p50: quantileSorted(nets, 0.5),
-      p95: quantileSorted(nets, CARRY_GATES.placeboPercentile),
-      strategy: summary.totalNet,
-    }
-    gates.push(
-      gate(
-        'C3-placebo',
-        `Placebo: same days, random coins (${runs}×)`,
-        summary.totalNet > placebo.p95 ? 'pass' : 'fail',
-        { ...placebo },
-        'net P&L above the 95th percentile of random-coin carry over the same entry and exit days',
-        [
-          `strategy ${summary.totalNet.toFixed(0)} $ vs placebo median ${placebo.p50.toFixed(0)} $, p95 ${placebo.p95.toFixed(0)} $`,
-        ],
-      ),
-    )
+    pushPlacebo()
     gates.push(baselinesGate(o.benchmarks.length ? analysis : null, true))
   } else {
     const isAnnual = o.isAnnualReturnPct
@@ -363,7 +372,14 @@ export function validateCarry(o: {
       ),
     )
     gates.push(carryBootstrapGate(analysis, o.params.positionPct, false))
-    gates.push(baselinesGate(o.benchmarks.length ? analysis : null, false))
+    if (o.strictOos) {
+      // AT-08: its in-sample was seen before registration, so the evidence must come from here.
+      pushCostsX2()
+      pushPlacebo()
+      gates.push(baselinesGate(o.benchmarks.length ? analysis : null, true))
+    } else {
+      gates.push(baselinesGate(o.benchmarks.length ? analysis : null, false))
+    }
   }
   const mech = base.mechanics
   if (mech.liquidationMultiple !== null) {

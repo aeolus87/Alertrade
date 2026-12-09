@@ -663,3 +663,28 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - **Sharpe 6.6 overstates safety.** Funding accrues almost every day, so daily volatility is tiny. The real risks are tail events (liquidation, exchange failure) that daily Sharpe does not see.
 - **Recent years are weak:** 2022 +$14 and 2023 +$423 on $10,000.
 - **The in-sample window is now fully seen** for this signal and these coins. Any further carry trial on this signal can only be judged honestly on the untouched OOS (2024-01 → 2025-06) and sealed (2025-06 →) windows.
+
+---
+
+## AT-08: funding-rate carry with a pump-proof hedge (the last carry trial)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-08@binance-top30-pit.json`](specs/AT-08@binance-top30-pit.json), before any AT-08 run. It is a new trial, approved by the user on the condition that it is **judged on out-of-sample and sealed only**.
+
+**What changes from AT-07.**
+
+- **Size:** 3.33% per leg, with the short posting margin of 2× its notional. A position ties up 10%, so 10 positions use 100%. A 2× margin moves the short's liquidation to about 2.86× its reference price; the gate uses 2.8×.
+- **Faster resize:** besides every Monday, both legs are resized at the next open after any daily close where the perp is at or above 1.5× its last entry or resize price.
+- **Unchanged:** the signal, thresholds, lookback, slots, costs and windows are the same as AT-06 and AT-07.
+
+**Why in-sample is not evidence here.**
+
+- AT-06 and AT-07 showed every in-sample figure: per year, the placebo margin, and the liquidation list.
+- The 1.5× trigger and the 2× margin were chosen with that list in view.
+- So in-sample is only a necessary check (any fail ends AT-08), and I expect it to pass narrowly at roughly 5–6% a year.
+
+**Where the evidence must come from.** Out-of-sample, 2024-01 → 2025-06, run once, then sealed, 2025-06 → 2026-12, run once.
+
+- Neither window has been run for any carry strategy; only its dates were checked.
+- Both are gated more strictly than AT-06 and AT-07: annual > 0 and ≥ 50% of in-sample, no liquidation, positive at 2× costs, above the placebo's 95th percentile, and a Sharpe above the BTC benchmarks.
+
+**If any step fails, carry on this signal is closed (no AT-08B).**

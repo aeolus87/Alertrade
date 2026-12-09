@@ -69,9 +69,18 @@ export interface CarryMechanics {
    * (null: not modelled). Counted per position-day; the validation fails on any.
    */
   liquidationMultiple: number | null
+  /**
+   * AT-08 onward: when a daily perp close is at or above this multiple of the reference price,
+   * resize both legs at the next open (null: weekly only). Uses only that close: no lookahead.
+   */
+  resizeTriggerMultiple?: number | null
 }
 
-export const NO_MECHANICS: CarryMechanics = { resizeWeekly: false, liquidationMultiple: null }
+export const NO_MECHANICS: CarryMechanics = {
+  resizeWeekly: false,
+  liquidationMultiple: null,
+  resizeTriggerMultiple: null,
+}
 
 export const CARRY_DEFAULT_COSTS: CarryCosts = { spotFeePct: 0.1, perpFeePct: 0.05, slippageBps: 5 }
 
@@ -234,6 +243,8 @@ export function positionPath(
   let qtyS = notional / fillS
   let qtyP = notional / fillP
   let refP = fillP
+  let resizeNext = false
+  const trigger = mech.resizeTriggerMultiple ?? null
   let liquidations = 0
   let resizeCosts = 0
   const daily = new Map<number, number>()
@@ -252,7 +263,8 @@ export function positionPath(
   for (let d = e; d <= last; d++) {
     const s = coin.spot.get(d)
     const p = coin.perpBars.get(d)
-    if (mech.resizeWeekly && d > e && isMonday(d) && s && p) {
+    if (d > e && ((mech.resizeWeekly && isMonday(d)) || resizeNext) && s && p) {
+      resizeNext = false
       // Mark both legs to the open, then trade them back to the target notional.
       const vs = qtyS * (s.open - markS)
       const vp = -qtyP * (p.open - markP)
@@ -287,6 +299,7 @@ export function positionPath(
       if (mech.liquidationMultiple !== null && p.high >= refP * mech.liquidationMultiple) {
         liquidations++
       }
+      if (trigger !== null && p.close >= refP * trigger) resizeNext = true
     }
     const dayEnd = (d + 1) * DAY_MS
     while (fi < coin.funding.length && coin.funding[fi].time < dayEnd) {

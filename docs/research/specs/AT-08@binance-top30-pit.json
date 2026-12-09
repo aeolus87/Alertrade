@@ -1,0 +1,91 @@
+{
+  "id": "AT-08",
+  "kind": "carry",
+  "registered": "2026-12-09",
+  "family": "carry",
+  "hypothesis": "The AT-07 funding-carry book with a hedge that survives pumps: on binance-top30-pit, long spot + short Binance USDⓈ-M perpetual of the same coin, enter on a Monday open when the trailing 14-day funding, annualised, is above 10%, exit on a Monday open when it is at or below 0%, at most 10 coins ranked by funding, 3.33% of starting equity per leg with the short posting margin of 2x its notional (so 10 positions use 100% of the capital), both legs resized to 3.33% every Monday open and also at the next open after any daily perp close at or above 1.5x the last entry/resize price. Its in-sample period was fully seen before registration (AT-06, AT-07), so in-sample is a necessary check only, not evidence: AT-08 counts as validated only if out-of-sample 2024-01 to 2025-06 (once) and then the sealed holdout from 2025-06-01 (once) each pass: annual net return > 0 and >= 50% of in-sample, no liquidation (perp high >= 2.8x its reference), positive at 2x costs, above the 95th percentile of random-coin carry over the same days, and an account Sharpe above BTC buy-and-hold, BTC above its 200-day average and the equal-weight universe.",
+  "source": "AT-07 (own-strategies.md#at-07) with the hedge made to survive the pumps that failed it; funding carry from docs/research/sources/external-bots-and-literature.md",
+  "market": {
+    "universe": "binance-top30-pit (point-in-time quarterly membership, spot listing keys)",
+    "spot": "binance spot daily candles (data/candles/binance)",
+    "perp": "Binance USDⓈ-M perpetual daily klines and funding history from data.binance.vision monthly archives (data/perp, data/funding); the perpetual is the spot symbol, else its 1000x contract",
+    "entryGate": "the spot listing is a universe member at the decision close (exits are not gated by membership)"
+  },
+  "rules": [
+    "Decision at each Sunday close (Monday 00:00 UTC); fills at the Monday open of both legs.",
+    "Signal: sum of funding rates settled in [t - 14 days, t), strictly before the decision time, x 365 / 14, in %. Needs settlements on >= 13 distinct days, else no signal.",
+    "Exit a held coin when its signal is <= 0% or missing (funding stopped). If either leg has no Monday bar, it closes at the last closes (stale exit). Missing bars alone never force an exit.",
+    "Enter coins not held whose signal is > 10%, with Sunday and Monday bars on both legs and |perp / (mult x spot) - 1| <= 20% at the Sunday close, highest signal first (ties by key), until 10 are held.",
+    "Each position: buy spot and short the perpetual, each with notional 3.33% of the starting equity (10,000); the short posts isolated margin of 2x its notional (6.67%), so a position ties up 10% and 10 positions 100%. Both legs are marked and traded back to 3.33% each (a) every Monday open while held (not the entry Monday) and (b) at the next open after any daily close where the perp is at or above 1.5x the last entry or resize open, with the margin reset to 2x the new notional. Traded quantity pays the leg's fee plus 5 bps slippage. Moving collateral between the spot and futures wallets is assumed free and instant (Binance internal transfers are free).",
+    "Funding: a held short receives qty x perp close of that day x rate for every settlement strictly between the entry open and the exit open (the settlements at those two instants are excluded, conservatively).",
+    "Liquidation: a short with isolated margin of 2x its notional at the last entry or resize is liquidated near 3/(1+mmr) of that price, about 2.86x at a 5% maintenance rate; any day the perp high reaches 2.8x the reference counts as liquidated and fails the run at every stage.",
+    "Fills: spot taker 0.1%, perp taker 0.05%, 5 bps slippage on each of the four fills. Idle capital earns nothing. Positions open at the window end close at the last close."
+  ],
+  "params": {
+    "lookbackDays": 14,
+    "entryAnnualPct": 10,
+    "exitAnnualPct": 0,
+    "maxPositions": 10,
+    "positionPct": 3.33
+  },
+  "mechanics": {
+    "resizeWeekly": true,
+    "liquidationMultiple": 2.8,
+    "resizeTriggerMultiple": 1.5
+  },
+  "strictOos": true,
+  "costs": {
+    "spotFeePct": 0.1,
+    "perpFeePct": 0.05,
+    "slippageBps": 5
+  },
+  "initialEquity": 10000,
+  "windows": {
+    "is": [
+      "2020-01-01",
+      "2024-01-01"
+    ],
+    "oos": [
+      "2024-01-01",
+      "2025-06-01"
+    ],
+    "sealed": [
+      "2025-06-01",
+      null
+    ]
+  },
+  "gates": {
+    "is": {
+      "note": "Necessary, not evidence (the period was seen before registration). Same battery as AT-07, all gated: a fail ends AT-08; a pass only allows the OOS run.",
+      "C1-sample": ">= 50 positions",
+      "C1-return": "annual net return > 0 (fixed size, % of starting equity)",
+      "C1-years": ">= 3 of 4 calendar years net positive",
+      "C1-concentration": "top listing <= 40% of net profit",
+      "C2a-neighbourhood": "lookbackDays 11/17, entryAnnualPct 8/12, maxPositions 8/12: every neighbour keeps >= 70% of the base annual return (exitAnnualPct is 0 and positionPct only scales size: not perturbed)",
+      "C2b-costs-x2": "annual net return > 0 with fees and slippage doubled",
+      "2f-equity-bootstrap": "block bootstrap of daily account returns (2,000 paths, mean block 20 days, seed 42): p95 max drawdown < 30%",
+      "C3-placebo": "net P&L above the 95th percentile of 1,000 runs (seed 42) holding the same carry, with the same weekly resizing, on random eligible coins over the same entry and exit days",
+      "7-baselines": "account Sharpe (daily x sqrt 365) above BTC buy-and-hold, BTC above its 200-day average and equal weight of the universe over the same window, same spot costs",
+      "C5-liquidation": "no position-day with the perp high >= 2.8x its last entry or resize price"
+    },
+    "oos": {
+      "C4-oos": "annual net return > 0 and >= 50% of the in-sample annual return",
+      "C5-liquidation": "no position-day with the perp high >= 2.8x its last entry or resize price",
+      "C2b-costs-x2": "annual net return > 0 with fees and slippage doubled",
+      "C3-placebo": "net P&L above the 95th percentile of 1,000 runs (seed 42) holding the same carry, with the same resizing, on random eligible coins over the same entry and exit days",
+      "7-baselines": "account Sharpe above BTC buy-and-hold, BTC above its 200-day average and the equal-weight universe over the same window (gated here, unlike AT-06/07)",
+      "2f-equity-bootstrap": "reported"
+    },
+    "sealed": {
+      "C6-sealed": "the same gates as out-of-sample, once with --unseal; the window ends at the first day of the current month (the perp archive has complete months only)"
+    }
+  },
+  "disclosures": [
+    "New trial; counts toward the trial total. Approved by the user on 2026-12-09 after AT-07's in-sample result was reported, on the condition that it is judged on out-of-sample and sealed only.",
+    "Everything in-sample was seen before registering: AT-06 (R-0031) and AT-07 (R-0032) on the same data, signal and window, including AT-07's per-year net (2020 +$1,111, 2021 +$2,013, 2022 +$14, 2023 +$423), its placebo margin ($3,561 vs p95 $3,450) and its list of liquidations. The 1.5x trigger and the 2x margin were chosen with that list in view (ETC rose 1.9x within one day on 2021-05-06 and up to 4x within a week). The designer expects in-sample to pass the liquidation gate narrowly (ETC May 2021 near 2.6x of a post-trigger reference) and to return roughly 5-6% a year. That is why in-sample is not evidence here.",
+    "Out-of-sample (2024-01 to 2025-06) and sealed (2025-06 to 2026-12) have not been run for any carry strategy; only their data coverage (dates) was checked. Known from news, not our data: funding was high in early and late 2024, lower in 2025, and about 3-5% a year in 2026 with a long negative stretch.",
+    "Out of sample, the costs x2, placebo and baseline gates are gated (they were in-sample-only for AT-06/07), so the evidence comes from unseen data. The sealed window gets the same gates.",
+    "Not modelled: interest on idle stablecoins, exchange failure, auto-deleveraging, funding-rate cap changes beyond what the archive records.",
+    "This is the last carry trial on this signal: if any step fails, carry is closed (no AT-08B)."
+  ]
+}

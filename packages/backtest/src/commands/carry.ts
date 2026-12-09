@@ -1,5 +1,5 @@
 /**
- * pnpm backtest carry --id AT-06|AT-07 --stage is|oos|sealed [--unseal] [--force] [--placebo-runs n]
+ * pnpm backtest carry --id AT-06|AT-07|AT-08 --stage is|oos|sealed [--unseal] [--force] [--placebo-runs n]
  *
  * Validates a pre-registered funding-carry strategy (long spot + short perpetual) on the
  * point-in-time universe. Parameters, mechanics, costs and windows come only from the committed
@@ -31,7 +31,7 @@ import { hypothesisRow, today, UNSEALED_MARKER } from '../validate/register-rows
 import { assertUnsealAllowed } from '../validate/sealed.js'
 import { resolveSpecsDir } from '../validate/specs.js'
 
-const CARRY_IDS = ['AT-06', 'AT-07']
+const CARRY_IDS = ['AT-06', 'AT-07', 'AT-08']
 const USAGE = `Usage: pnpm backtest carry --id ${CARRY_IDS.join('|')} --stage is|oos|sealed [--unseal] [--force]
                            [--placebo-runs <n>] [--out <dir>] [--specs-dir <dir>] [--register <file>]`
 
@@ -44,6 +44,8 @@ export interface CarrySpec {
   params: CarryParams
   /** Absent for AT-06 (registered before these existed). */
   mechanics?: CarryMechanics
+  /** AT-08 onward: costs ×2, placebo and baselines are gated out of sample too. */
+  strictOos?: boolean
   costs: CarryCosts
   initialEquity: number
   windows: { is: [string, string]; oos: [string, string]; sealed: [string, string | null] }
@@ -189,7 +191,8 @@ export async function run(args: string[]): Promise<void> {
   const spec = JSON.parse(await readFile(specPath, 'utf8')) as CarrySpec
   if (spec.id !== ID || spec.kind !== 'carry')
     throw new Error(`${specPath} is not the ${ID} carry spec`)
-  const mechanics = spec.mechanics ?? NO_MECHANICS
+  const mechanics: CarryMechanics = { ...NO_MECHANICS, ...spec.mechanics }
+  const strictOos = spec.strictOos === true
   const notes: string[] = []
   const committed = specCommitted(specPath)
   if (!committed.ok) {
@@ -207,6 +210,11 @@ export async function run(args: string[]): Promise<void> {
           ...spec.params,
           resizeWeekly: spec.mechanics.resizeWeekly,
           liquidationMultiple: spec.mechanics.liquidationMultiple ?? 'none',
+          // Only from AT-08 on, so AT-07's hash is unchanged.
+          ...(spec.mechanics.resizeTriggerMultiple === undefined
+            ? {}
+            : { resizeTriggerMultiple: spec.mechanics.resizeTriggerMultiple ?? 'none' }),
+          ...(strictOos ? { strictOos: true } : {}),
         }
       : { ...spec.params },
   )
@@ -290,6 +298,7 @@ export async function run(args: string[]): Promise<void> {
     isAnnualReturnPct: isAnnual,
     placeboRuns: runs,
     mechanics,
+    strictOos,
   })
   notes.push(loaded.dataNote)
   if (loaded.noPerp.length) notes.push(`no perp data: ${loaded.noPerp.join(', ')}`)

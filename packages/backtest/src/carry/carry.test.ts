@@ -268,3 +268,35 @@ describe('AT-07 mechanics: weekly resize and liquidation', () => {
     expect(b).toStrictEqual(a)
   })
 })
+
+describe('AT-08 mechanics: daily-close resize trigger', () => {
+  const plan = { entryDay: D0 + 14, exitDay: D0 + 63, exitReason: 'signal' as const, signalPct: 0 }
+  // Flat at 100, then 160 at the close of day 30 (a Wednesday), 290 on day 31.
+  const pump = (d: number) => (d < 30 ? 100 : d === 30 ? 160 : 290)
+
+  it('resizes at the next open after a close at or above the trigger, and no earlier', () => {
+    const c = coin('PUMP', { price: pump, rate: () => 0 })
+    const weekly = { resizeWeekly: true, liquidationMultiple: 2.8 }
+    const withTrigger = { ...weekly, resizeTriggerMultiple: 1.5 }
+    // Weekly only: day 31 trades 290 against the Monday reference 100 → liquidated.
+    expect(positionPath(c, plan, 500, FREE, D0 + 70, weekly).liquidations).toBeGreaterThan(0)
+    // Trigger: day 30 closes at 1.6× → resize at day 31's open (160) → 290 / 160 = 1.81× < 2.8.
+    const r = positionPath(c, plan, 500, FREE, D0 + 70, withTrigger)
+    expect(r.liquidations).toBe(0)
+    expect(r.spotPnl + r.perpPnl).toBeCloseTo(0, 6)
+  })
+
+  it('a close below the trigger does not resize', () => {
+    const c = coin('UP', { price: (d) => (d < 30 ? 100 : 140), rate: () => 0.0001 })
+    const a = positionPath(c, plan, 500, FREE, D0 + 70, {
+      resizeWeekly: true,
+      liquidationMultiple: 2.8,
+    })
+    const b = positionPath(c, plan, 500, FREE, D0 + 70, {
+      resizeWeekly: true,
+      liquidationMultiple: 2.8,
+      resizeTriggerMultiple: 1.5,
+    })
+    expect(b).toStrictEqual(a)
+  })
+})

@@ -21,22 +21,31 @@ function row(e: LeaderboardEntry, rank: number): string {
   const market = e.fairUniverse ? 'top-30 PIT' : 'majors ⚠'
   const coin = e.topSymbol ? `${e.topSymbol.replace(/USDT$/, '')} ${pct(e.topSymbolShare)}` : '—'
   const stage1 = e.stage1 === 'pass' ? '**pass**' : `fail (${e.stage1Failures.length})`
+  const v = e.isValidation
+  const full =
+    v === null
+      ? '—'
+      : v.verdict.startsWith('PASS')
+        ? '**pass**'
+        : `**FAIL** (${v.failedGates.map((g) => (g === '1-is' ? 'Stage 1' : g.replace(/^\d+[a-z]?-/, ''))).join(', ')})`
   const oos =
     e.oos === null
-      ? e.stage1 === 'pass'
-        ? 'not run yet'
-        : '—'
+      ? v !== null && !v.verdict.startsWith('PASS')
+        ? 'not run (IS failed)'
+        : e.stage1 === 'pass'
+          ? 'not run yet'
+          : '—'
       : `${e.oos.verdict.startsWith('PASS') ? '**pass**' : '**FAIL**'} ${r(e.oos.expectancyR)} / ${e.oos.trades}`
   return (
     `| ${rank} | ${e.strategyId} | ${e.interval} | ${market} | ${e.trades} | ${pct(e.winRate)} | ` +
     `${r(e.expectancyR)} | [${r(e.ci95[0])}, ${r(e.ci95[1])}] | ${e.profitFactorR === null ? '∞' : fmtNum(e.profitFactorR)} | ` +
-    `${e.positiveWindows}/${e.windows.length} | ${pct(e.top3Share)} | ${coin} | ${r(e.longExpectancyR)} | ${stage1} | ${oos} |`
+    `${e.positiveWindows}/${e.windows.length} | ${pct(e.top3Share)} | ${coin} | ${r(e.longExpectancyR)} | ${stage1} | ${full} | ${oos} |`
   )
 }
 
 const HEADER = [
-  '| # | Strategy | TF | Market | Trades | Win | Avg R | 95% CI (score = low end) | PF | Positive half-years | Top-3 trades share | Top coin | Long-side avg | Stage 1 | OOS 2024-01 → 2025-06 |',
-  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| # | Strategy | TF | Market | Trades | Win | Avg R | 95% CI (score = low end) | PF | Positive half-years | Top-3 trades share | Top coin | Long-side avg | Stage 1 | Full IS validation | OOS 2024-01 → 2025-06 |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
 ]
 
 export function leaderboardMarkdown(rep: LeaderboardReport): string {
@@ -56,6 +65,7 @@ export function leaderboardMarkdown(rep: LeaderboardReport): string {
     '- **Top-3 trades share** is the share of net profit made by the three best trades. Near or above 100% means a lottery.',
     "- **Market:** `top-30 PIT` is the survivorship-free universe (coins as they were each quarter, including later delisted ones). `majors ⚠` is 10 of today's surviving coins. That flatters results: on top-30, edges shrank by 60–70%.",
     '- **Stage 1** is the pre-registered in-sample gate (≥ 200 trades, ≥ +0.10R, PF ≥ 1.25, ≥ 3 of 5 years positive, no coin > 40% of profit). Passing it is necessary, not sufficient: robustness, placebo, out-of-sample and the sealed period come after.',
+    '- **Full IS validation** is the latest complete in-sample validation: Stage 1 plus the robustness (neighbourhood, costs ×2, Monte Carlo), placebo and cross-feed gates. Stage 1 can pass while a robustness gate fails, and **a FAIL here is final** (the failed gates are listed). `—` means no in-sample validation was found. It shows the latest run, which may predate the latest engine revision (ENGINE-REVISIONS.md found no verdict changes).',
     '- Ranking uses in-sample results only. The **OOS** column shows the one-time out-of-sample check (2024-01 → 2025-06), run only for strategies that passed Stage 1. **An OOS FAIL means the strategy is dead under the protocol**, however high it ranks in-sample. The sealed period (from 2025-06) is never shown here.',
     '',
     `## Top ${top.length}`,

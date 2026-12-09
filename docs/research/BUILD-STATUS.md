@@ -67,6 +67,13 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
 - **AT-03** (own; AT-01 coin rules plus a new-entry filter of BTC's previous close above its 200-day SMA, 10 slots): **PASS in-sample** (R-0026; 238 trades, +0.426R, PF 2.05, placebo rank 100). Then **OOS FAIL** (R-0027): 89 trades, −0.078R, nearly identical to AT-01B.
   - BTC was above its 200-day SMA on 79% of OOS days, so the filter removed only one OOS trade. Altcoin breakouts failed while BTC was healthy.
   - Dead. The sealed holdout was not touched, and there is no AT-03B.
+- **Engine addition `ctx.members`** (who a ranking may compare against; universe members at the bar close). A leaderboard rerun reproduced all 20 earlier strategies exactly.
+- **AT-04** (own; weekly relative-strength rotation on top-30, 90-day momentum, top 5 / buffer 10, 10 slots), R-0028: **FAIL** on the neighbourhood gate, although it is the best in-sample result yet: 276 trades, +0.721R, PF 2.69, placebo rank 100.
+  - With `exitRank` 8, expectancy is +0.342R (47% of base).
+  - One THETA trade made 38% of net R, and the top 10 trades made 97%; 2021 alone made +152R.
+  - Dead, with no OOS or sealed run.
+- **Lesson across AT-01…04 and BASE-3:** every positive result rides the 2020–21 altcoin season. One season in the data cannot separate an edge from a lucky regime.
+- **Leaderboard:** it now shows the full in-sample validation verdict and its failed gates next to Stage 1.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

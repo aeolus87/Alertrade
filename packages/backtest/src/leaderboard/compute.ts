@@ -55,13 +55,20 @@ export interface LeaderboardEntry {
   score: number
   /** Latest out-of-sample validation of this strategy, if one was run (set by the command). */
   oos: OosResult | null
+  /**
+   * Latest full in-sample validation (Stage 1 plus robustness and placebo), if one was run (set
+   * by the command). Stage 1 alone can pass while a robustness gate fails the strategy.
+   */
+  isValidation: OosResult | null
 }
 
 export interface OosResult {
   verdict: string
   trades: number
   expectancyR: number
-  /** results/<ID>/validate-oos-…, relative to the results root. */
+  /** Ids of the gates that failed (empty on a pass). */
+  failedGates: string[]
+  /** results/<ID>/validate-<stage>-…, relative to the results root. */
   dir: string
 }
 
@@ -164,6 +171,7 @@ export function buildEntry(o: EntryInput): LeaderboardEntry {
     stage1Failures: gate.notes.filter((n) => n.startsWith('FAIL: ')).map((n) => n.slice(6)),
     score: m.trades > 0 ? m.expectancyCI95[0] : Number.NEGATIVE_INFINITY,
     oos: null,
+    isValidation: null,
   }
 }
 

@@ -69,12 +69,16 @@ function engineFor(spec: SpecDocument): EngineConfig {
   }
 }
 
-/** Latest validate-oos-<ts> result under results/<ID>, or null when OOS was never run. */
-async function latestOos(resultsDir: string, strategyId: string): Promise<OosResult | null> {
+/** Latest validate-<stage>-<ts> result under results/<ID>, or null when that stage never ran. */
+async function latestValidation(
+  resultsDir: string,
+  strategyId: string,
+  stage: 'is' | 'oos',
+): Promise<OosResult | null> {
   const dir = path.join(resultsDir, strategyId)
   let names: string[]
   try {
-    names = (await readdir(dir)).filter((n) => n.startsWith('validate-oos-')).sort()
+    names = (await readdir(dir)).filter((n) => n.startsWith(`validate-${stage}-`)).sort()
   } catch {
     return null
   }
@@ -83,11 +87,13 @@ async function latestOos(resultsDir: string, strategyId: string): Promise<OosRes
       const v = JSON.parse(await readFile(path.join(dir, name, 'validation.json'), 'utf8')) as {
         verdict: string
         metrics: { trades: number; expectancyR: number }
+        gates?: Array<{ id: string; status: string }>
       }
       return {
         verdict: v.verdict,
         trades: v.metrics.trades,
         expectancyR: v.metrics.expectancyR,
+        failedGates: (v.gates ?? []).filter((g) => g.status === 'fail').map((g) => g.id),
         dir: path.join(strategyId, name),
       }
     } catch {
@@ -189,7 +195,8 @@ export async function run(args: string[]): Promise<void> {
       end: endMs,
       windows,
     })
-    entry.oos = await latestOos(resultsDir, base.id)
+    entry.oos = await latestValidation(resultsDir, base.id, 'oos')
+    entry.isValidation = await latestValidation(resultsDir, base.id, 'is')
     entries.push(entry)
     const secs = ((performance.now() - t0) / 1000).toFixed(1)
     console.warn(
@@ -226,6 +233,9 @@ export async function run(args: string[]): Promise<void> {
     console.log(
       `${String(i + 1).padStart(2)}. ${e.strategyId.padEnd(20)} score ${e.score.toFixed(2)}R  avg ${e.expectancyR.toFixed(2)}R  ` +
         `${e.trades} trades  ${e.positiveWindows}/${e.windows.length} halves+  stage1 ${e.stage1}` +
+        (e.isValidation && !e.isValidation.verdict.startsWith('PASS')
+          ? `  IS-validation FAIL (${e.isValidation.failedGates.join(', ')})`
+          : '') +
         (e.oos ? `  OOS ${e.oos.verdict} ${e.oos.expectancyR.toFixed(2)}R` : ''),
     )
   }

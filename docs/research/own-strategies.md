@@ -377,3 +377,44 @@ Each step must pass for the next to run. Any fail ends AT-04, with no tuned AT-0
 - **Weekly rotation means more trades than AT-01.** Costs ×2 is a real test here.
 - **Correlated holdings.** The holdings are correlated crypto coins, so the trade count overstates independent evidence.
 - **Rank exits are not stops.** Losers are cut only at a Sunday decision or by the 3-ATR stop, so a falling coin can be held up to a week.
+
+### Result, in-sample (R-0028, 2026-12-09): FAIL on the neighbourhood gate. AT-04 is dead.
+
+**The headline numbers are the best in-sample result so far:**
+
+- 276 trades, **+0.721R** per trade (95% CI +0.20 to +1.41), PF 2.69.
+- Placebo rank 100. Costs ×2 → +0.706R. p95 Monte Carlo drawdown 15.3%. Cross-feed pass.
+- 3 of 5 years positive, and THETA is 39% of profit, just under the 40% cap. So Stage 1 passed.
+
+**The neighbourhood gate failed.** With `exitRank` 8 instead of 10, expectancy falls to +0.342R, which is 47% of base against the 70% bar. The other 9 neighbours keep between 71% and 103%.
+
+Under the plan, any fail ends AT-04. OOS and the sealed holdout were **not** run.
+
+**Why it is fragile (descriptive, not used for tuning):** the result is a lottery.
+
+| | Expectancy | Share of net R |
+| --- | --- | --- |
+| All 276 trades | +0.721R | 100% |
+| Without the best trade (THETA, 2020-08 → 2021-04, +75.6R) | +0.449R | it alone made 38% |
+| Without the best 3 | +0.303R | top 3 made 58% |
+| Without the best 10 | +0.023R | top 10 made 97% |
+
+| Year | Trades | Net R |
+| --- | --- | --- |
+| 2019 | 31 | +17.6R |
+| 2020 | 59 | +14.6R |
+| 2021 | 54 | +152.0R |
+| 2022 | 63 | −13.1R |
+| 2023 | 60 | −5.3R |
+
+- The median trade is −0.26R.
+- A tighter buffer (`exitRank` 8) sold THETA early in its run, and half the edge went with it.
+- What the in-sample window shows is that the strategy caught the 2020–21 altcoin season. It does not show that the edge repeats.
+
+**Lessons:**
+
+1. **Every positive strategy so far is a bet on the 2020–21 altcoin season.** That includes AT-01, AT-01B, AT-03, AT-04 and BASE-3. In each, a handful of 2020–21 trades carry the result. Five years of daily crypto data contain one such season, so no gate can tell a repeatable edge from one lucky regime. That is the core limit of this research.
+2. The neighbourhood gate did its job: it caught a result that hinged on one parameter through one trade.
+3. As pre-registered: no OOS run, no sealed run, and no AT-04B.
+
+The leaderboard now has a **Full IS validation** column, so a Stage-1 pass with a failed robustness gate, like AT-04, cannot read as a pass.

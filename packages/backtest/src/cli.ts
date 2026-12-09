@@ -13,6 +13,7 @@ const commands: Record<string, () => Promise<Command>> = {
   universe: () => import('./commands/universe.js'),
   bot: () => import('./commands/bot.js'),
   leaderboard: () => import('./commands/leaderboard.js'),
+  portfolio: () => import('./commands/portfolio.js'),
 }
 
 async function main(): Promise<void> {

@@ -83,7 +83,7 @@ Book strategies have one natural advantage: their rules were written years ago o
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **0. Pre-register**   | spec JSON committed: hypothesis, rules, params, basket, timeframe, pass bars                                                      | committed **before** the first run                                                                                                                                       |
 | **1. IS backtest**    | basket, costs on                                                                                                                  | ≥ 200 trades pooled · expectancy ≥ **+0.10R** net · PF(R) ≥ 1.25 · ≥ 3 of 5 years positive · no single symbol > 40% of profit                                            |
-| **2. Robustness**     | ±20% on every parameter · costs × 2 · direction ablation (long-only / short-only) · Monte Carlo reshuffle of trade order (1,000×) | neighbourhood keeps ≥ 70% of expectancy (a plateau, not a spike) · still positive at 2× costs · 95th-percentile Monte Carlo drawdown is survivable at the planned risk % |
+| **2. Robustness**     | ±20% on every parameter · costs × 2 · direction ablation (long-only / short-only) · Monte Carlo reshuffle of trade order (1,000×) · block bootstrap of daily account returns (2,000×, mean block 20 days; added 2026-12-09) | neighbourhood keeps ≥ 70% of expectancy (a plateau, not a spike) · still positive at 2× costs · 95th-percentile Monte Carlo drawdown is survivable at the planned risk % · block-bootstrap p95 max drawdown < 30% |
 | **3. Placebo**        | 1,000 random-entry runs with the same trade count, holding time and side mix                                                      | strategy beats the **95th percentile** of placebo expectancy                                                                                                             |
 | **4. OOS**            | 2024-01 → 2025-05, frozen params                                                                                                  | expectancy > 0 and ≥ 50% of IS · PF(R) ≥ 1.1                                                                                                                             |
 | **5. Cross-feed**     | rerun on Binance candles                                                                                                          | same sign and roughly the same size of expectancy                                                                                                                        |
@@ -99,6 +99,17 @@ Every run (pass or fail) is appended to `docs/research/REGISTER.md`: date, spec,
 1. **Random entry** with the same frequency, holding time and stop/target (the placebo).
 2. **Buy & hold** the same coin (for long-only strategies, over the same exposure time).
 3. **A plain EMA 50/200 trend filter**, long when above and flat when below. If a complicated setup can't beat this, the complexity isn't earning its keep (one commenter's "you're overcomplicating it" point).
+
+**Implemented 2026-12-09 as gate `7-baselines`.** Until then, nothing checked baselines 2 and 3. The rule was fixed before any account-level result had been seen:
+
+- **What is measured:** the account's Sharpe over the stage window, from daily fixed-size returns ×√365.
+- **What it must beat:** the highest Sharpe among these benchmarks over the same window, with the same fees, slippage and next-open fills:
+  - BTC buy-and-hold;
+  - BTC held while above its 200-day average (the trend filter, on a 200-day simple average);
+  - equal weight of the universe's members, rebalanced weekly (universe runs only).
+- **When it gates:** in-sample only. Out-of-sample and sealed runs report it.
+- **What else is reported:** the benchmarks scaled to the strategy's volatility, and α/β against each with Newey–West t-statistics. The command `pnpm backtest portfolio` shows all of it for every registered strategy.
+- Strategies validated before this date are not re-labelled. The portfolio report shows what the gate would have said.
 
 ## 5. Build phases
 

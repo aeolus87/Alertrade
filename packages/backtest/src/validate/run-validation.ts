@@ -23,6 +23,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { runBacktest } from '../engine/run.js'
 import { resolveSlotRule } from '../engine/slot-order.js'
+import { analyseRun, loadBenchmarks, type Benchmark } from '../portfolio/analyse.js'
 import { detectRuin } from '../report/ruin.js'
 import { findRepoRoot } from '../data/store.js'
 import { loadRunData, toRunBacktestOptions, type LoadedRunData } from '../runner/load.js'
@@ -57,6 +58,8 @@ import {
   directionGate,
   dsrGate,
   monteCarloGate,
+  equityBootstrapGate,
+  baselinesGate,
   neighbourhoodGate,
   oosGate,
   placeboGate,
@@ -596,6 +599,34 @@ export async function runValidation(o: ValidateOptions): Promise<ValidationRepor
     )
     Object.assign(dataHashes, xf.dataHashes)
     gates.push(crossFeedGate(xf.rows, o.exchange))
+  }
+
+  // --- Account level: block bootstrap and plan §4 baselines (revision 2026-12-09) -------
+  {
+    const gated = stage === 'is'
+    let benchmarks: Benchmark[] = []
+    let why: string | undefined
+    try {
+      benchmarks = await timed('benchmarks', () =>
+        loadBenchmarks({
+          start: loaded.start,
+          end: loaded.end,
+          costs: config.costs,
+          universe: universe ? universe.doc : null,
+          dataDir: o.dataDir,
+        }),
+      )
+    } catch (err) {
+      why = `benchmarks unavailable: ${(err as Error).message.split('\n')[0]}`
+    }
+    const account = analyseRun(base, {
+      initialEquity: config.risk.initialEquity,
+      start: loaded.start,
+      end: loaded.end,
+      benchmarks,
+    })
+    gates.push(equityBootstrapGate(account.bootstrap, config.risk.riskPct, gated))
+    gates.push(baselinesGate(benchmarks.length ? account : null, gated, why))
   }
 
   // --- Deflated Sharpe (informational) -------------------------------------------------

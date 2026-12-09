@@ -7,29 +7,24 @@
  * docs/research/LEADERBOARD.md. Nothing is tuned and no REGISTER row is added: a re-run of
  * registered rules on data they were already tested on is not a new trial.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { runBacktest } from '../engine/run.js'
 import {
   buildEntry,
   halfYearWindows,
   rankEntries,
   type LeaderboardEntry,
-  type OosResult,
 } from '../leaderboard/compute.js'
 import { leaderboardMarkdown, type LeaderboardReport } from '../leaderboard/markdown.js'
+import { latestValidation, runRegistered, UniverseCache } from '../leaderboard/registered.js'
 import { resolveResultsDir, runTimestamp } from '../report/write.js'
-import { loadRunData, loadUniverseRunData, toRunBacktestOptions } from '../runner/index.js'
-import type { LoadedRunData } from '../runner/index.js'
 import { getStrategy, listStrategies } from '../strategies/index.js'
-import { DEFAULT_COSTS, DEFAULT_RISK, type EngineConfig, type Strategy } from '../types.js'
-import { MembershipIndex, withUniverse } from '../universe/gate.js'
-import { readUniverse, type LoadedUniverse } from '../universe/store.js'
+import { DEFAULT_RISK } from '../types.js'
 import { UNIVERSE_ID } from '../universe/rules.js'
 import { STAGE_WINDOWS } from '../validate/constants.js'
 import { resolveRegisterPath } from '../validate/register.js'
-import { readSpecDocument, resolveSpecsDir, type SpecDocument } from '../validate/specs.js'
+import { resolveSpecsDir } from '../validate/specs.js'
 
 const USAGE = `Usage: pnpm backtest leaderboard [options]
 
@@ -55,53 +50,6 @@ const list = (v: string | undefined) =>
           .map((s) => s.trim())
           .filter(Boolean),
       )
-
-/** The registered engine config, with the current default slot order so every row is comparable. */
-function engineFor(spec: SpecDocument): EngineConfig {
-  return {
-    costs: { ...DEFAULT_COSTS, ...spec.engine.costs },
-    risk: {
-      ...DEFAULT_RISK,
-      ...spec.engine.risk,
-      slotOrder: DEFAULT_RISK.slotOrder,
-      slotSeed: DEFAULT_RISK.slotSeed,
-    },
-  }
-}
-
-/** Latest validate-<stage>-<ts> result under results/<ID>, or null when that stage never ran. */
-async function latestValidation(
-  resultsDir: string,
-  strategyId: string,
-  stage: 'is' | 'oos',
-): Promise<OosResult | null> {
-  const dir = path.join(resultsDir, strategyId)
-  let names: string[]
-  try {
-    names = (await readdir(dir)).filter((n) => n.startsWith(`validate-${stage}-`)).sort()
-  } catch {
-    return null
-  }
-  for (const name of names.reverse()) {
-    try {
-      const v = JSON.parse(await readFile(path.join(dir, name, 'validation.json'), 'utf8')) as {
-        verdict: string
-        metrics: { trades: number; expectancyR: number }
-        gates?: Array<{ id: string; status: string }>
-      }
-      return {
-        verdict: v.verdict,
-        trades: v.metrics.trades,
-        expectancyR: v.metrics.expectancyR,
-        failedGates: (v.gates ?? []).filter((g) => g.status === 'fail').map((g) => g.id),
-        dir: path.join(strategyId, name),
-      }
-    } catch {
-      // unreadable or partial result: try the previous one
-    }
-  }
-  return null
-}
 
 export async function run(args: string[]): Promise<void> {
   const { values } = parseArgs({
@@ -135,7 +83,7 @@ export async function run(args: string[]): Promise<void> {
   const windows = halfYearWindows(start, end)
   const generatedAt = new Date().toISOString()
 
-  let universe: LoadedUniverse | null = null
+  const universe = new UniverseCache()
   const entries: LeaderboardEntry[] = []
   const skipped: Array<{ strategyId: string; reason: string }> = []
 
@@ -145,50 +93,20 @@ export async function run(args: string[]): Promise<void> {
       skipped.push({ strategyId: base.id, reason: 'left out with --skip' })
       continue
     }
-    const uniSpec = await readSpecDocument(specsDir, base.id, UNIVERSE_ID)
-    const spec = uniSpec ?? (await readSpecDocument(specsDir, base.id))
-    if (!spec) {
-      skipped.push({
-        strategyId: base.id,
-        reason: 'no pre-registered spec (not ranked until registered)',
-      })
-      continue
-    }
     const t0 = performance.now()
-    let strategy: Strategy = base
-    let loaded: LoadedRunData
-    let market: string
-    try {
-      if (uniSpec) {
-        universe ??= await readUniverse(UNIVERSE_ID)
-        strategy = withUniverse(base, MembershipIndex.fromDocument(universe.doc))
-        loaded = await loadUniverseRunData({ strategy, universe: universe.doc, start, end })
-        market = UNIVERSE_ID
-      } else {
-        loaded = await loadRunData({
-          strategy,
-          exchange: spec.universe.exchange,
-          symbols: spec.universe.symbols,
-          start,
-          end,
-        })
-        market = `${spec.universe.exchange} ${spec.universe.basket ?? spec.universe.symbols.join(',')}`
-      }
-    } catch (err) {
-      skipped.push({
-        strategyId: base.id,
-        reason: `data: ${(err as Error).message.split('\n')[0]}`,
-      })
+    const outcome = await runRegistered(base, { specsDir, start, end, universe })
+    if (outcome.kind === 'skipped') {
+      skipped.push({ strategyId: base.id, reason: outcome.reason })
       continue
     }
-    const result = runBacktest(toRunBacktestOptions(loaded, engineFor(spec), spec.params))
+    const { spec, market, fairUniverse, result } = outcome.run
     const entry = buildEntry({
       strategyId: base.id,
       name: base.name,
       family: base.family ?? null,
       interval: base.interval,
       market,
-      fairUniverse: uniSpec !== null,
+      fairUniverse,
       params: spec.params,
       trades: result.trades,
       metrics: result.metrics,

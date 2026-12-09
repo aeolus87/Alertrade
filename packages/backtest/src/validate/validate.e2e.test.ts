@@ -116,6 +116,8 @@ describe('validate command (end to end, synthetic data)', () => {
       '2e-slot-order',
       '3-placebo',
       '5-cross-feed',
+      '2f-equity-bootstrap',
+      '7-baselines',
       '6-dsr',
     ])
     expect(report.verdict).toBe(computeVerdict('is', report.gates).verdict)
@@ -214,6 +216,8 @@ describe('validate command (end to end, synthetic data)', () => {
       'ruin',
       '2e-slot-order',
       '5-cross-feed',
+      '2f-equity-bootstrap',
+      '7-baselines',
       '6-dsr',
     ])
     expect(oos.gates[0].measured.isExpectancyR).toBeCloseTo(is.metrics.expectancyR, 10)
@@ -237,6 +241,8 @@ describe('validate command (end to end, synthetic data)', () => {
       'sealed',
       'ruin',
       '2e-slot-order',
+      '2f-equity-bootstrap',
+      '7-baselines',
       '6-dsr',
     ])
     const runs = recordRows(parseRegister(await readFile(registerPath, 'utf8')).runs)

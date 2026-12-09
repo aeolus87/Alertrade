@@ -2,6 +2,38 @@
 
 Changes to the backtest engine (`packages/backtest`) that can change a backtest's numbers. Rows in [`REGISTER.md`](REGISTER.md) are never edited. This file records which past runs a revision touches, by how much, and whether a verdict could change. Impact checks rerun stored configurations read-only: they add no register rows and are not trials.
 
+## 2026-12-09 (latest): account-level measurement and plan §4 baselines, a protocol revision
+
+### Why
+
+AT-05's real drawdowns were 24.5% (IS) and 31.1% (OOS) at 1% risk, yet gate 2d's p95 said 10.2%.
+
+- **2d's blind spot.** 2d reshuffles closed trades one at a time. It cannot see ten correlated positions falling on the same days.
+- **Baselines never checked.** Plan §4 required every strategy to beat buy-and-hold and a plain trend filter, and nothing checked it.
+- **When the rules were fixed.** This revision was written and committed before any account-level result on real data was looked at.
+
+### What changed
+
+- **`src/portfolio/`** computes these, with tests in `src/portfolio/portfolio.test.ts`:
+  - account statistics from daily returns: annual return, volatility, Sharpe, Sortino, real max drawdown, Calmar, and the longest time underwater;
+  - a stationary block bootstrap of daily account returns;
+  - benchmarks with the engine's costs and next-open fills: BTC hold, BTC above its 200-day average, and equal weight of the universe, rebalanced weekly;
+  - OLS α/β with Newey–West standard errors.
+- **New gate `2f-equity-bootstrap`:**
+  - 2,000 paths, mean block 20 days, seed 42; the account's p95 max drawdown must be < 30%. It sits beside 2d, which stays.
+  - It gates the in-sample stage and is reported on OOS and sealed runs.
+- **New gate `7-baselines`:** the account's Sharpe must beat the best benchmark's Sharpe over the same window. It gates in-sample only.
+  - When the benchmark data is missing it is not-testable and does not fail the verdict, the same as cross-feed. Real runs always have Binance BTCUSDT.
+- **New command `pnpm backtest portfolio [--stage is|oos]`** shows all of it for every registered strategy and writes `docs/research/PORTFOLIO.md`.
+  - `--stage oos` lists only strategies whose OOS validation has already run.
+  - The sealed window is never available there.
+- **Leaderboard refactor.** The leaderboard and portfolio commands now share `src/leaderboard/registered.ts`, which runs each registered strategy. No behaviour change.
+
+### Impact on past runs
+
+- **Engine and trades:** none. Trades, metrics and earlier gates are unchanged.
+- **Past verdicts:** not re-labelled. Every strategy that passed in-sample (AT-01B, AT-03, AT-05) had already failed out-of-sample. The new gates can only make a verdict stricter, so no earlier failure can turn into a pass.
+
 ## 2026-12-09 (later): `StrategyContext.members` (who to rank against), an addition
 
 ### What changed

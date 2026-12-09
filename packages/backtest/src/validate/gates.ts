@@ -3,6 +3,8 @@
  * (constants.ts), plus the overall verdict. No I/O here.
  */
 import { describeSlotRule, type SlotRule } from '../engine/slot-order.js'
+import type { BlockBootstrapSummary } from '../portfolio/bootstrap.js'
+import type { RunAnalysis } from '../portfolio/analyse.js'
 import { fmtNum, fmtPct, fmtR } from '../report/markdown.js'
 import { ruinSentence } from '../report/ruin.js'
 import type {
@@ -315,6 +317,93 @@ export function monteCarloGate(
   }
 }
 
+/**
+ * Block bootstrap of the account's daily fixed-size returns (protocol revision 2026-12-09). Gated
+ * in-sample at the same bar as 2d; reported only on later stages.
+ */
+export function equityBootstrapGate(
+  b: BlockBootstrapSummary,
+  riskPct: number,
+  gated: boolean,
+): GateResult {
+  const ok = b.days > 0 && b.p95 < MC_MAX_DRAWDOWN_PCT
+  return {
+    id: '2f-equity-bootstrap',
+    name: `Robustness: block bootstrap of daily account returns (${b.runs}×)`,
+    status: b.days === 0 ? 'not-testable' : !gated ? 'info' : ok ? 'pass' : 'fail',
+    measured: {
+      runs: b.runs,
+      seed: b.seed,
+      meanBlockDays: b.meanBlock,
+      days: b.days,
+      observedMaxDrawdownPct: b.observedMaxDrawdownPct,
+      p50MaxDrawdownPct: b.p50,
+      p95MaxDrawdownPct: b.p95,
+      p99MaxDrawdownPct: b.p99,
+      ruinShare: b.ruinShare,
+    },
+    threshold: gated
+      ? `p95 max drawdown < ${MC_MAX_DRAWDOWN_PCT}% at ${riskPct}% risk/trade (daily account returns resampled in blocks of mean ${b.meanBlock} days, seeded)`
+      : 'reported, not gated on this stage',
+    notes: [
+      `p95 max drawdown ${fmtPct(b.p95)} (median ${fmtPct(b.p50)}); the account's real max drawdown was ${fmtPct(b.observedMaxDrawdownPct)}`,
+      'days are resampled with everything that happened on them, so correlated positions that fell together stay together (unlike 2d, which reshuffles closed trades one by one)',
+      ...(b.ruinShare > 0 ? [`equity reached zero on ${fmtPct(b.ruinShare * 100)} of paths`] : []),
+    ],
+  }
+}
+
+/**
+ * Plan §4 baselines (protocol revision 2026-12-09): the account's Sharpe must beat every simple
+ * benchmark's over the same window. Gated in-sample; reported only on later stages.
+ */
+export function baselinesGate(a: RunAnalysis | null, gated: boolean, why?: string): GateResult {
+  if (a === null || a.benchmarks.length === 0) {
+    return {
+      id: '7-baselines',
+      name: 'Baselines: beat buy-and-hold and a plain trend filter',
+      status: 'not-testable',
+      measured: {},
+      threshold: 'account Sharpe > the best benchmark Sharpe over the same window',
+      notes: [why ?? 'no benchmark data'],
+    }
+  }
+  const s = a.stats
+  const ok = s.sharpe > a.bestBenchmarkSharpe
+  return {
+    id: '7-baselines',
+    name: 'Baselines: beat buy-and-hold and a plain trend filter',
+    status: !gated ? 'info' : ok ? 'pass' : 'fail',
+    measured: {
+      sharpe: s.sharpe,
+      annualReturnPct: s.annualReturnPct,
+      annualVolPct: s.annualVolPct,
+      maxDrawdownPct: s.maxDrawdownPct,
+      bestBenchmark: a.bestBenchmarkId,
+      bestBenchmarkSharpe: a.bestBenchmarkSharpe,
+      benchmarks: a.benchmarks.map((b) => ({
+        id: b.id,
+        sharpe: b.sharpe,
+        volMatchedAnnualReturnPct: b.volMatched.annualReturnPct,
+        volMatchedMaxDrawdownPct: b.volMatched.maxDrawdownPct,
+        alphaAnnualPct: b.vs.alphaAnnualPct,
+        alphaT: b.vs.alphaT,
+        beta: b.vs.beta,
+      })),
+    },
+    threshold: gated
+      ? 'account Sharpe (daily, ×√365) > the highest Sharpe among BTC buy-and-hold, BTC above its 200-day average and (universe runs) equal weight of the universe, same window and costs'
+      : 'reported, not gated on this stage',
+    notes: [
+      `account Sharpe ${fmtNum(s.sharpe, 2)} vs best benchmark ${a.bestBenchmarkId ?? 'none'} ${fmtNum(a.bestBenchmarkSharpe, 2)}`,
+      ...a.benchmarks.map(
+        (b) =>
+          `${b.id}: Sharpe ${fmtNum(b.sharpe, 2)}; at the strategy's volatility ${fmtPct(b.volMatched.annualReturnPct)}/yr, max DD ${fmtPct(b.volMatched.maxDrawdownPct)}; α ${fmtPct(b.vs.alphaAnnualPct)}/yr (t ${fmtNum(b.vs.alphaT, 1)}), β ${fmtNum(b.vs.beta, 3)}`,
+      ),
+    ],
+  }
+}
+
 export interface SlotOrderGateInput {
   /** Symbols (listings) that ran. */
   symbols: number
@@ -587,7 +676,7 @@ export function dsrGate(dsr: DeflatedSharpeSummary): GateResult {
 }
 
 /** Gates that may be 'not-testable' without blocking the verdict. */
-const OPTIONAL_GATES = new Set(['5-cross-feed'])
+const OPTIONAL_GATES = new Set(['5-cross-feed', '7-baselines'])
 
 export function computeVerdict(
   stage: ValidationStage,

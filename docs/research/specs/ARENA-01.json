@@ -1,0 +1,62 @@
+{
+  "id": "ARENA-01",
+  "registered": "2026-12-09",
+  "status": "pre-registered 2026-12-09, committed before the three candidate bots were started; read by `pnpm backtest arena`",
+  "source": "docs/research/FORWARD-ARENA.md",
+  "hypothesis": "On forward paper data from 2026-12-09, at least one of the roster bots beats BTC buy-and-hold, BTC held only above its 200-day average, and its own coins held, on return, with a max drawdown under 30% and no worse than BTC buy-and-hold, over at least 20 closed trades, by 2027-06-07 (or 2027-12-09 when it has under 20 trades on 2027-06-07).",
+  "rules": {
+    "start": "2026-12-09",
+    "interim": "2027-03-09",
+    "verdict": "2027-06-07",
+    "extension": "2027-12-09",
+    "minTrades": 20,
+    "killDrawdownPct": 30,
+    "trendSmaDays": 200,
+    "benchmarkCosts": { "feePct": 0.1, "slippageBps": 5 }
+  },
+  "benchmarkBot": "at05-binance-top30",
+  "roster": [
+    {
+      "botId": "at05-binance-top30",
+      "strategyId": "AT-05",
+      "role": "candidate",
+      "note": "weekly time-series momentum; best in-sample score (+0.72R, every IS gate passed), OOS +0.18R but FAIL on the 50%-of-IS ratio (R-0030). Spec params, 10 slots, Binance, frozen 2026-Q4 top-30."
+    },
+    {
+      "botId": "at01b-binance-top30",
+      "strategyId": "AT-01B",
+      "role": "candidate",
+      "note": "trend-regime breakout, 10 slots; IS PASS (R-0023), OOS FAIL -0.08R (R-0024). Spec params, Binance, frozen 2026-Q4 top-30."
+    },
+    {
+      "botId": "at03-binance-top30",
+      "strategyId": "AT-03",
+      "role": "candidate",
+      "note": "AT-01B plus a BTC-above-200-day-average entry filter; IS PASS (R-0026), OOS FAIL -0.08R (R-0027). Spec params, Binance, frozen 2026-Q4 top-30."
+    },
+    {
+      "botId": "at01-mexc-majors",
+      "strategyId": "AT-01",
+      "role": "control",
+      "note": "already running since 2026-12-09; AT-01 failed Stage 1 on trade count only (R-0022). MEXC majors, 5 slots."
+    },
+    {
+      "botId": "base3-mexc-majors",
+      "strategyId": "BASE-3",
+      "role": "control",
+      "note": "already running since 2026-12-09; EMA 50/200 trend baseline, failed Stage 1. MEXC majors, 5 slots."
+    },
+    {
+      "botId": "pa14-mexc-majors",
+      "strategyId": "PA-14",
+      "role": "control",
+      "note": "already running since 2026-12-09; 200-day-high breakout, failed Stage 1 and neighbourhood. MEXC majors, 5 slots."
+    },
+    {
+      "botId": "team01-mexc-majors",
+      "strategyId": "TEAM-01",
+      "role": "control",
+      "note": "already running since 2026-12-09; the team's 1h strategy, the weakest in-sample (-0.39R). MEXC majors, 5 slots."
+    }
+  ]
+}

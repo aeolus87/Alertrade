@@ -16,6 +16,7 @@ const commands: Record<string, () => Promise<Command>> = {
   leaderboard: () => import('./commands/leaderboard.js'),
   portfolio: () => import('./commands/portfolio.js'),
   carry: () => import('./commands/carry.js'),
+  arena: () => import('./commands/arena.js'),
 }
 
 async function main(): Promise<void> {

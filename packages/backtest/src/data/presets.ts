@@ -30,4 +30,44 @@ export const BASKETS: Readonly<Record<string, Basket>> = {
     exchanges: ['coinbase'],
     start: '2016-12-01',
   },
+  /**
+   * binance-top30-pit members for 2026-Q4 (rebalanced 2026-10-01), frozen for the ARENA-01 forward
+   * test (docs/research/FORWARD-ARENA.md). Picked before any forward bar, so it carries no
+   * survivorship bias forward; it is not used for backtests (those use the point-in-time universe).
+   */
+  'top30-2026q4': {
+    symbols: [
+      'BTCUSDT',
+      'ETHUSDT',
+      'SOLUSDT',
+      'ZECUSDT',
+      'XRPUSDT',
+      'BNBUSDT',
+      'NEARUSDT',
+      'DOGEUSDT',
+      'SUIUSDT',
+      'UNIUSDT',
+      'REUSDT',
+      'ENAUSDT',
+      'ADAUSDT',
+      'TRXUSDT',
+      'PEPEUSDT',
+      'LINKUSDT',
+      'WLDUSDT',
+      'PUMPUSDT',
+      'AVAXUSDT',
+      'TAOUSDT',
+      'TRUMPUSDT',
+      'XPLUSDT',
+      'XLMUSDT',
+      'LTCUSDT',
+      'BANKUSDT',
+      'ARBUSDT',
+      'AAVEUSDT',
+      'ONDOUSDT',
+      'TUTUSDT',
+      'DEXEUSDT',
+    ],
+    exchanges: ['binance', 'mexc'],
+  },
 }

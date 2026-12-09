@@ -49,6 +49,15 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
 
 **Lesson:** on a fair universe the edge shrinks by 60–70%. Picking 10 of today's majors flattered the results. BASE-3 is lottery-like: 3 trades carry 88% of net R, and 38.8R of its 120R is open positions marked at the window end. With 5 slots, over 15k BASE-3 signals were blocked, and which coin got a slot depends on processing order.
 
+**Batch 5 (2026-12-09), engine revision + own strategy + leaderboard:**
+
+- **Engine revision:** fair slot order, and bracket prices must be > 0 (ENGINE-REVISIONS.md). No verdict flips on R-0001…R-0021.
+- **AT-01** (own, `own-strategies.md`) on `binance-top30-pit`, R-0022: 171 trades, **+0.494R** (CI +0.15 to +0.93), PF 2.22.
+  - It passes every gate except the 200-trade bar. That includes placebo rank 100, the neighbourhood, costs ×2 and the cross-feed.
+  - **FAIL** (trades).
+  - It is the best result so far, and the first whose CI excludes zero without depending on a few trades (top 3 = 49% of net R).
+- **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
+
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).
 
 **Known issues:**

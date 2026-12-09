@@ -80,3 +80,26 @@ It must then survive the robustness, OOS and sealed gates (BACKTEST-PLAN §3).
 - AT-01 is a user-requested trial, on top of the plan of 6.
 - If it fails, it is logged like every other failure.
 - A variant counts as a new trial only if it changes a rule. Re-running the same rules on another universe or the sealed period is not a new trial.
+
+### Result, in-sample (R-0022, 2026-12-09): FAIL on trade count only
+
+| Gate | Result |
+| --- | --- |
+| 1, IS backtest | **FAIL**: 171 trades (need ≥ 200). Everything else in the gate passes: +0.494R per trade (95% CI +0.15 to +0.93), PF 2.22, 4 of 5 years positive (2022 −6.5R), largest coin BNB 28% |
+| Ruin | pass: equity never below its start |
+| 2a, neighbourhood | pass: all 10 ±20% neighbours keep ≥ 70% (worst: breakoutLookback 40 → +0.386R) |
+| 2b, costs ×2 | pass: +0.473R, PF 2.14 |
+| 2d, Monte Carlo | pass: p95 drawdown 10.8% (14.2R), p95 losing streak 12 |
+| 2e, slot order (info) | 167–171 trades, +0.51R to +0.56R over 5 other seeds; 83% of 1002 signals blocked by the 5-position cap |
+| 3, placebo | pass: percentile rank 100 (placebo p95 +0.263R) |
+| 5, cross-feed | pass: Coinbase BTC/ETH +0.673R vs Binance +0.638R |
+| 6, DSR (info) | 0.999 over 11 trials |
+
+**The secondary claim holds.** The 3 best trades make 49% of net R, against 90% for BASE-3 on the same universe (LEADERBOARD.md). 8 of 10 half-years are positive.
+
+**What it means:**
+
+- The 200-trade bar is not relaxed, so AT-01 does not go to OOS.
+- The shortfall comes from capacity: the 5-position cap blocked 83% of its signals.
+- A version with more slots would be a **new trial**: a new id, its own spec, and counted. One caveat applies to it: crypto trends move together, so extra simultaneous trades are correlated and add less evidence than their count suggests.
+- A forward paper bot (`at01-mexc-majors`, MEXC majors, 1% risk, compounding) started on 2026-12-09.

@@ -91,6 +91,11 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
     - **Out-of-sample:** AT-05 had Sharpe 0.44, against 1.48 for BTC hold and 0.91 for BTC above its 200-day average. At the same volatility, the BTC trend rule made +36.8%/yr with an 18.6% max DD; AT-05 made +17.8% with 31.1%. AT-05's α vs the trend rule was −0.9% (t −0.0).
     - **Drawdowns at the registered sizing** (1% risk, 10 slots): the block-bootstrap p95 is 61% IS / 65% OOS for AT-05, against 10.2% from the old trade reshuffle. AT-05 is a nearly fully invested crypto book with β 0.44 to BTC.
     - **The BTC trend rule is no drawdown cure either:** a 64.4% max DD IS (2021 whipsaws), checked with an independent script.
+- **Perp data:** `pnpm backtest download-perp` fetched the Binance USDⓈ-M funding history and daily perp klines for 147 perps, 2020-01 → 2026-11, all checksums verified (gitignored).
+- **Carry simulator** (`src/carry`, `pnpm backtest carry`) with carry-specific gates.
+- **AT-06** (weekly funding carry): pre-registered, then **IS FAIL on the placebo** (R-0031).
+  - The registered sizing rule let positions grow with price: an ETH short was held 749 days through an 18.8× rise and would have been liquidated at 1× margin.
+  - So the +23.7%/yr is not carry at 5% per leg. A corrected, weekly-resized trial needs the user's approval, with this disclosed.
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

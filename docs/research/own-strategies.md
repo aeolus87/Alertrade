@@ -573,3 +573,35 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - From the literature and news: carry was about 7% a year in 2019–24 (gross), very high in 2021, weak in 2022, about 3–5% in 2026. In-sample may lean on 2021, and the years and concentration gates are there for that.
 - The funding archive starts 2020-01, so in-sample is four years (2020–2023).
 - Expected size even if it passes: about half the capital sits in the book at most, so the account return is roughly half the funding yield. Low and steady, not fast.
+
+### Result: in-sample FAIL on the placebo gate (R-0031). The registered sizing rule was flawed, so neither the pass nor the fail measures carry at the stated size.
+
+**As registered** (`pnpm backtest carry --stage is`, spec committed in `eee5835`):
+
+| Figure | Value |
+| --- | --- |
+| Annual return | +23.7% |
+| Volatility | 3.8% |
+| Sharpe | 6.30 |
+| Max drawdown | 1.1% |
+| Positions | 77 |
+
+- **Gates:** it passed every gate except the placebo. It made $9,493, while random coins held over the same days made a median of $10,801 (p95 $14,401). Verdict **FAIL**, recorded in REGISTER as R-0031.
+- **By year:** 2020 +$1,534 · 2021 +$7,416 · 2022 +$37 · 2023 +$506. Funding brought in $9,719, basis −$85, and fees −$141.
+
+**The flaw (found by checking the result before believing it).**
+
+- **What the rule said.** Each position fixed its quantity at entry ("no re-hedging while held") and could stay open for as long as funding stayed positive.
+- **What happened.** ETH was entered on 2020-01-20 and held 749 days while its price rose 18.8×.
+  - Its notional grew from $500 to about $9,400, and funding scaled with it: $2,856 from one position.
+  - At the spec's 1× margin, the short would have been liquidated long before. The report flagged 2,104 position-days at ≥ 1.8× the entry price, 563 of them from ETH alone.
+- **What it breaks.** The hypothesis says "5% of starting equity per leg, fixed size", but the rule as written let size drift with price:
+  - The return and Sharpe mostly measure ETH's and the altcoins' price rise multiplying the funding, not carry at 5% per leg.
+  - The placebo fails for the same reason: random coins that rose more earned more.
+  - Liquidation was only reported, not gated. That was a second spec error.
+
+**Under the protocol:**
+
+- AT-06 stays FAIL, and there is no AT-06B tuned toward the bar.
+- A corrected version would be a new, separately registered trial, with this result disclosed. The correction is to resize both legs back to 5% every Monday (with costs), which keeps the size fixed and the 1× short far from liquidation.
+- Whether to run it is the user's decision, because its designer has now seen AT-06's in-sample results.

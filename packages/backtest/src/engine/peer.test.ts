@@ -122,3 +122,20 @@ describe('StrategyContext.peer in the simulator', () => {
     expect(runs[0]).toContain('ZZZUSDT@3:AAAUSDT=2')
   })
 })
+
+describe('StrategyContext.members in the simulator', () => {
+  it('lists every symbol seen so far (fed or primed), sorted', () => {
+    const seen: string[] = []
+    const strategy = scripted({
+      signal: (ctx) => {
+        seen.push(`${ctx.symbol}:${ctx.members().join(',')}`)
+        return null
+      },
+    })
+    const sim = new Simulator({ strategy, config: testConfig() })
+    sim.observe('QQQUSDT', flat(2))
+    sim.onBar('MMMUSDT', { candles: flat(2), index: 0 })
+    sim.onBar('AAAUSDT', { candles: flat(2), index: 1 })
+    expect(seen).toStrictEqual(['MMMUSDT:MMMUSDT,QQQUSDT', 'AAAUSDT:AAAUSDT,MMMUSDT,QQQUSDT'])
+  })
+})

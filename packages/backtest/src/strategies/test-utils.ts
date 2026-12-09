@@ -124,6 +124,8 @@ export interface ContextOptions {
   symbol?: string
   /** Other symbols' base candles for `ctx.peer` (same visibility rule as the engine). */
   peers?: Record<string, Candle[]>
+  /** What `ctx.members()` returns (default: `symbol` plus the peers' symbols, sorted). */
+  members?: readonly string[]
 }
 
 export function makeContext(o: ContextOptions): StrategyContext {
@@ -154,8 +156,17 @@ export function makeContext(o: ContextOptions): StrategyContext {
       memo.set(key, value)
       return value
     },
+    members(): readonly string[] {
+      if (o.members !== undefined) return o.members
+      const all = new Set([o.symbol ?? 'SYNUSDT', ...Object.keys(o.peers ?? market.peers ?? {})])
+      return [...all].sort()
+    },
     peer(symbol: string): SeriesView | null {
-      const view = peerView((o.peers ?? market.peers)?.[symbol], openTime)
+      // As in the engine, the coin's own series is a peer too (fed before its strategy runs).
+      const own = o.symbol ?? 'SYNUSDT'
+      const series =
+        (o.peers ?? market.peers)?.[symbol] ?? (symbol === own ? market.base : undefined)
+      const view = peerView(series, openTime)
       if (view === null || !truncate) return view
       return { candles: view.candles.slice(0, view.index + 1), index: view.index }
     },

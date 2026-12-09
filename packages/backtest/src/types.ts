@@ -83,6 +83,13 @@ export interface StrategyContext extends SeriesView {
    * bar. As with `candles`, read only up to `index`.
    */
   peer(symbol: string): SeriesView | null
+  /**
+   * The symbols a cross-sectional rule (ranking) may compare against, sorted: every symbol of the
+   * run seen so far (fed or primed). In a point-in-time universe run, only the universe members at
+   * this bar's close, the same time new entries are gated at. Includes `symbol` when it qualifies.
+   * Read their data with `peer`.
+   */
+  members(): readonly string[]
 }
 
 export type EntryType = 'market' | 'stop' | 'limit'

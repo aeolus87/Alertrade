@@ -318,3 +318,62 @@ Each step must pass for the next to run. Any fail ends AT-03, with no tuned AT-0
 1. The OOS failure of AT-01B is not fixed by a market-health filter. Its in-sample improvement was small, and came mostly from skipping 2022.
 2. This is now the second idea aimed at the same OOS failure, after AT-01B itself. Further variants aimed at it (BTC dominance, alt breadth) would be fitting that one window. They could only be judged on the sealed period and forward paper trading, and each would add a trial.
 3. As pre-registered: no sealed run, and no AT-03B.
+
+---
+
+## AT-04: relative-strength rotation (cross-sectional momentum)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-04@binance-top30-pit.json`](specs/AT-04@binance-top30-pit.json), before any AT-04 performance number was seen. It is a new trial.
+
+A mechanics check ran before registration, and it printed no trades, returns or P&L:
+
+- 261 Sundays in 2019–2023;
+- 17 to 30 coins ranked per Sunday (median 30);
+- never more than 5 buy candidates.
+
+### Rules (daily bars, decided weekly, long only)
+
+- **Score:** each coin's 90-day return, as of the previous daily close.
+- **Rank:** among the universe members at that time (`ctx.members()`), highest first, ties broken by symbol. A coin without a fresh previous bar or without 91 bars of history is left out.
+- **Decision day:** every Sunday (UTC). The decision is made at the Sunday close, and orders fill at the Monday open.
+- **Buy:** rank ≤ 5 **and** a positive 90-day return. The second condition is absolute momentum: never buy the least-bad coin of a falling market.
+- **Sell (Sundays):** rank > 10 **or** the 90-day return ≤ 0. The ranks 6–10 are a buffer that cuts turnover.
+- **Stop:** the engine needs one on every trade. It is fixed (no trail) at 3 × ATR(20) below the signal close, and it only guards against a collapse between Sundays.
+- **Seasoning:** a coin can be ranked from 91 daily bars of history but bought only from 120 bars (`warmupBars`). A new listing can therefore push others down the ranking before it can be bought itself.
+- **Engine:** 10 position slots (the buffer allows up to 10 holdings), 1% risk, standard costs, the 100% notional cap.
+
+All five parameters are common defaults set before any run: 90 days, top 5, top 10, ATR(20), 3 ATRs. None was fitted.
+
+### Why this one
+
+- It is a **new family**. Everything we tested so far trades each coin on its own chart. This one compares coins against each other and holds whichever leads.
+- **Outside evidence:** academic studies of crypto returns report a momentum effect. The idea does not come from our own failed runs.
+- **A different behaviour:** in a market where only BTC rises, it holds BTC instead of failing altcoin breakouts. In a broad altcoin rally, it holds the leaders.
+
+### Hypothesis
+
+On `binance-top30-pit` daily, AT-04 passes the plan §3 in-sample gates, the same as every strategy:
+
+- ≥ 200 trades, ≥ +0.10R per trade net, PF ≥ 1.25;
+- ≥ 3 of 5 years positive, and no coin above 40% of profit;
+- beats placebo, and survives the neighbourhood and cost checks.
+
+### Validation plan, fixed before the run
+
+Each step must pass for the next to run. Any fail ends AT-04, with no tuned AT-04B.
+
+1. **In-sample, 2019–2023:** the gates above.
+2. **Out-of-sample, 2024-01 → 2025-06, once:** the standard OOS gates.
+   - **Disclosure:** I knew this was a BTC-led market, which relative strength should handle well.
+   - A pass is required, but it is weaker evidence than a clean OOS.
+3. **Sealed holdout, 2025-06-01 → the last closed daily bar, once (`--unseal`):** the standard gates. This is the real test.
+   - **Disclosure:** I saw the October–December 2026 crash on 2026-12-09, and absolute momentum exits in such a crash.
+   - So about the last 10% of this window is partly seen.
+4. **Forward paper trading:** if steps 1–3 pass, a paper bot on MEXC majors. This is the only fully clean evidence.
+
+### Caveats written before the run
+
+- **Not independent of us.** Our own designer chose it, after 13 trials. It counts as a trial, so the deflated-Sharpe bar rises.
+- **Weekly rotation means more trades than AT-01.** Costs ×2 is a real test here.
+- **Correlated holdings.** The holdings are correlated crypto coins, so the trade count overstates independent evidence.
+- **Rank exits are not stops.** Losers are cut only at a Sunday decision or by the 3-ATR stop, so a falling coin can be held up to a week.

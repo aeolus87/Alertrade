@@ -8,6 +8,7 @@ import {
   type Candle,
   type EngineConfig,
   type Strategy,
+  type StrategyContext,
 } from '../types.js'
 import { configHash, canonicalJson } from '../validate/hashes.js'
 import { createHash } from 'node:crypto'
@@ -457,13 +458,49 @@ describe('membership and the entry gate', () => {
     ])
   })
 
+  it('narrows ctx.members() to the members at the bar close, in onBar and manage', () => {
+    const membership = MembershipIndex.fromDocument(doc)
+    const seen: Array<[string, number, string]> = []
+    const record = (ctx: StrategyContext) => {
+      seen.push([ctx.symbol, ctx.candles[ctx.index].openTime, ctx.members().join(',')])
+    }
+    const inner: Strategy = {
+      id: 'MEMBERS',
+      name: 'records members()',
+      interval: '1d',
+      warmupBars: 0,
+      defaultParams: {},
+      sides: ['long'],
+      onBar(ctx) {
+        record(ctx)
+        return null
+      },
+    }
+    const data = {
+      AAAUSDT: bars('2018-12-01', 400),
+      BBBUSDT: bars('2018-12-01', 400),
+    }
+    runBacktest({ strategy: withUniverse(inner, membership), config, data })
+    const at = (symbol: string, date: string) =>
+      seen.find(([s, t]) => s === symbol && t === day(date) - DAY_MS)?.[2]
+    // Bar of 2019-03-31 closes at 2019-04-01: AAA joins and BBB leaves (Q2). Only members call
+    // onBar, so BBB is absent there; AAA sees itself only.
+    expect(at('AAAUSDT', '2019-04-01')).toBe('AAAUSDT')
+    // Bar of 2019-02-28 closes inside Q1: BBB is the only member (AAA is not and is filtered).
+    expect(at('BBBUSDT', '2019-03-01')).toBe('BBBUSDT')
+    // Q3 (from 2019-07-01): both are members.
+    expect(at('AAAUSDT', '2019-07-02')).toBe('AAAUSDT,BBBUSDT')
+    expect(at('BBBUSDT', '2019-07-02')).toBe('AAAUSDT,BBBUSDT')
+  })
+
   it('keeps id, params and manage; blocks entries outside membership; still manages and exits after drop-out', () => {
     const membership = MembershipIndex.fromDocument(doc)
     const inner = everyBar(10)
     const gated = withUniverse(inner, membership)
     expect(gated.id).toBe(inner.id)
     expect(gated.defaultParams).toBe(inner.defaultParams)
-    expect(gated.manage).toBe(inner.manage)
+    // manage is wrapped (it sees members() narrowed to the universe) but behaves the same.
+    expect(typeof gated.manage).toBe('function')
 
     const data = {
       AAAUSDT: bars('2018-12-01', 400),

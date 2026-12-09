@@ -938,6 +938,9 @@ export class Simulator {
       peer(other: string): SeriesView | null {
         return peerView(peers.get(other), barTime)
       },
+      members(): readonly string[] {
+        return [...peers.keys()].sort()
+      },
     }
   }
 

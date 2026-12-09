@@ -7,6 +7,7 @@ import { base2RandomEntry } from './base-2-random.js'
 import { at01bTenSlots, at01RegimeBreakout } from './at-01-regime-breakout.js'
 import { at02BearBreakdown } from './at-02-bear-breakdown.js'
 import { at03BtcRegime } from './at-03-btc-regime.js'
+import { at04RelativeStrength } from './at-04-relative-strength.js'
 import { base3EmaTrend } from './base-3-ema-trend.js'
 import { cb02SmaPullback } from './cb-02-sma-pullback.js'
 import { cr02EmaRsiScalp } from './cr-02-ema-rsi-scalp.js'
@@ -72,6 +73,7 @@ registerStrategy(at01RegimeBreakout)
 registerStrategy(at01bTenSlots)
 registerStrategy(at02BearBreakdown)
 registerStrategy(at03BtcRegime)
+registerStrategy(at04RelativeStrength)
 
 export { buyAndHoldBenchmark, type BuyAndHold } from './baselines.js'
 export { createRandomEntry, type RandomEntryOptions } from './base-2-random.js'

@@ -2,6 +2,23 @@
 
 Changes to the backtest engine (`packages/backtest`) that can change a backtest's numbers. Rows in [`REGISTER.md`](REGISTER.md) are never edited. This file records which past runs a revision touches, by how much, and whether a verdict could change. Impact checks rerun stored configurations read-only: they add no register rows and are not trials.
 
+## 2026-12-09 (later): `StrategyContext.members` (who to rank against), an addition
+
+### What changed
+
+- **`ctx.members()`** returns the symbols a cross-sectional rule may compare against, sorted.
+  - The engine returns every symbol of the run seen so far (fed or primed).
+  - In a point-in-time universe run, `withUniverse` narrows it to the universe members at the bar's close. That is the same time new entries are gated at, so a ranking never compares against a coin that only joined the universe later.
+  - Data is read with `peer`, under its strictly-before rule.
+- **`withUniverse` now also wraps `manage`**, so rank-based exits see the narrowed list too.
+  - It passes a context that inherits from the engine's (`Object.create`), with only `members` overridden.
+  - Entry gating is unchanged.
+- **Tests.** `src/engine/peer.test.ts` covers the engine's list. `src/universe/universe.test.ts` covers the quarterly narrowing in `onBar`. The test helper's `makeContext` serves the coin's own series through `peer`, as the engine does.
+
+### Impact on past runs
+
+None. A leaderboard rerun after the change (AT-04 skipped) reproduces all 20 earlier strategies exactly against `results/leaderboard/20261209-053730`: trades, expectancy, total R and CI.
+
 ## 2026-12-09: `StrategyContext.peer` (another symbol's series), an addition
 
 ### What changed

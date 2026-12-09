@@ -15,6 +15,7 @@ const commands: Record<string, () => Promise<Command>> = {
   bot: () => import('./commands/bot.js'),
   leaderboard: () => import('./commands/leaderboard.js'),
   portfolio: () => import('./commands/portfolio.js'),
+  carry: () => import('./commands/carry.js'),
 }
 
 async function main(): Promise<void> {

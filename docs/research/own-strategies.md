@@ -539,3 +539,37 @@ These are re-runs of registered rules: no new trial and no REGISTER row. The ful
 - **Which paper bot to compare against.** Of everything run so far, the honest "bot" to beat is "hold BTC" or "hold BTC above its 200-day average". Any paper bot should be compared with them, not with zero.
 - **Sizing** (a portfolio heat cap, fewer slots) can bring the drawdown in line, but cannot create the missing α.
 - **Funding-rate carry** is the one documented family whose returns should not move with BTC, so a positive α there is plausible in principle. Testing it needs a new data download.
+
+---
+
+## AT-06: funding-rate carry, weekly (from the literature)
+
+**Status:** pre-registered 2026-12-09 as [`specs/AT-06@binance-top30-pit.json`](specs/AT-06@binance-top30-pit.json), before any AT-06 run. It is a new trial.
+
+**Why this one.** After AT-01..AT-05 and the [account-level check](PORTFOLIO.md), nothing directional beats holding BTC. Funding carry is the one documented edge that does not depend on direction ([`sources/external-bots-and-literature.md`](sources/external-bots-and-literature.md)).
+
+### Rules (daily data, decided weekly, market-neutral)
+
+- **What each position is:** buy the coin on spot and short its Binance perpetual at the same time, each leg 5% of the starting equity. The price moves cancel; the position collects funding while longs pay shorts.
+- **Every Sunday close (Monday open fills):**
+  - Exit a held coin when its funding over the last 14 days, annualised, is at or below 0%, or when funding stops.
+  - Enter coins whose 14-day funding is above 10% a year, highest first, up to 10 coins.
+- **Costs:** 0.1% on spot fills, 0.05% on perp fills, and 5 bps slippage on each of the four fills. Basis moves (the perp drifting away from spot) are in the P&L.
+- **Conservative choices:** funding settled exactly at the entry and exit instants is not counted, idle cash earns nothing, and a perp liquidation is not modelled (days near it are reported).
+
+### Gates (adapted from plan §3: no stops and no R here)
+
+Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
+
+| Stage | Pass bar |
+| --- | --- |
+| In-sample 2020–2023 | ≥ 50 positions · annual net return > 0 · ≥ 3 of 4 years positive · no coin > 40% of net profit · ±20% neighbours keep ≥ 70% · positive at 2× costs · block-bootstrap p95 drawdown < 30% · beats the 95th percentile of random-coin carry on the same days · Sharpe above BTC hold, BTC above its 200-day average and equal-weight top-30 |
+| Out-of-sample 2024-01 → 2025-06, once | annual net return > 0 and ≥ 50% of in-sample |
+| Sealed 2025-06 → last complete month, once | same as OOS |
+
+### Disclosures written before the run
+
+- I have seen only data coverage, not funding levels or returns in our data.
+- From the literature and news: carry was about 7% a year in 2019–24 (gross), very high in 2021, weak in 2022, about 3–5% in 2026. In-sample may lean on 2021, and the years and concentration gates are there for that.
+- The funding archive starts 2020-01, so in-sample is four years (2020–2023).
+- Expected size even if it passes: about half the capital sits in the book at most, so the account return is roughly half the funding yield. Low and steady, not fast.

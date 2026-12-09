@@ -1,0 +1,60 @@
+{
+  "id": "AT-06",
+  "kind": "carry",
+  "registered": "2026-12-09",
+  "family": "carry",
+  "hypothesis": "A weekly funding-rate carry book on the survivorship-free binance-top30-pit universe (long spot + short Binance USDⓈ-M perpetual of the same coin, equal notional; enter on a Monday open when the coin's trailing 14-day funding, annualised, is above 10%; exit on a Monday open when it is at or below 0%; at most 10 coins ranked by funding; 5% of starting equity per leg, fixed size), net of fees, slippage and basis moves, passes the carry gates in-sample 2020-01 to 2024-01: >= 50 positions, annual net return > 0, >= 3 of 4 years positive, no listing > 40% of net profit, +-20% neighbourhood keeps >= 70%, positive at 2x costs, block-bootstrap p95 drawdown < 30%, beats the 95th percentile of random-coin carry over the same days, and an account Sharpe above BTC buy-and-hold, BTC above its 200-day average and the equal-weight universe. Then, only after each step passes: OOS 2024-01 to 2025-06 once (annual > 0 and >= 50% of in-sample), the sealed holdout from 2025-06-01 once.",
+  "source": "docs/research/sources/external-bots-and-literature.md (funding-rate carry: BIS WP 1087, He & Manela, Christin et al.)",
+  "market": {
+    "universe": "binance-top30-pit (point-in-time quarterly membership, spot listing keys)",
+    "spot": "binance spot daily candles (data/candles/binance)",
+    "perp": "Binance USDⓈ-M perpetual daily klines and funding history from data.binance.vision monthly archives (data/perp, data/funding); the perpetual is the spot symbol, else its 1000x contract",
+    "entryGate": "the spot listing is a universe member at the decision close (exits are not gated by membership)"
+  },
+  "rules": [
+    "Decision at each Sunday close (Monday 00:00 UTC); fills at the Monday open of both legs.",
+    "Signal: sum of funding rates settled in [t - 14 days, t), strictly before the decision time, x 365 / 14, in %. Needs settlements on >= 13 distinct days, else no signal.",
+    "Exit a held coin when its signal is <= 0% or missing (funding stopped). If either leg has no Monday bar, it closes at the last closes (stale exit). Missing bars alone never force an exit.",
+    "Enter coins not held whose signal is > 10%, with Sunday and Monday bars on both legs and |perp / (mult x spot) - 1| <= 20% at the Sunday close, highest signal first (ties by key), until 10 are held.",
+    "Each position: buy spot and short the perpetual, each with notional 5% of the starting equity (10,000), same quantity value at the fills; no re-hedging while held.",
+    "Funding: a held short receives qty x perp close of that day x rate for every settlement strictly between the entry open and the exit open (the settlements at those two instants are excluded, conservatively).",
+    "Fills: spot taker 0.1%, perp taker 0.05%, 5 bps slippage on each of the four fills. Idle capital earns nothing. Positions open at the window end close at the last close."
+  ],
+  "params": {
+    "lookbackDays": 14,
+    "entryAnnualPct": 10,
+    "exitAnnualPct": 0,
+    "maxPositions": 10,
+    "positionPct": 5
+  },
+  "costs": { "spotFeePct": 0.1, "perpFeePct": 0.05, "slippageBps": 5 },
+  "initialEquity": 10000,
+  "windows": {
+    "is": ["2020-01-01", "2024-01-01"],
+    "oos": ["2024-01-01", "2025-06-01"],
+    "sealed": ["2025-06-01", null]
+  },
+  "gates": {
+    "is": {
+      "C1-sample": ">= 50 positions",
+      "C1-return": "annual net return > 0 (fixed size, % of starting equity)",
+      "C1-years": ">= 3 of 4 calendar years net positive",
+      "C1-concentration": "top listing <= 40% of net profit",
+      "C2a-neighbourhood": "lookbackDays 11/17, entryAnnualPct 8/12, maxPositions 8/12: every neighbour keeps >= 70% of the base annual return (exitAnnualPct is 0 and positionPct only scales size: not perturbed)",
+      "C2b-costs-x2": "annual net return > 0 with fees and slippage doubled",
+      "2f-equity-bootstrap": "block bootstrap of daily account returns (2,000 paths, mean block 20 days, seed 42): p95 max drawdown < 30%",
+      "C3-placebo": "net P&L above the 95th percentile of 1,000 runs (seed 42) holding the same carry on random eligible coins over the same entry and exit days",
+      "7-baselines": "account Sharpe (daily x sqrt 365) above BTC buy-and-hold, BTC above its 200-day average and equal weight of the universe over the same window, same spot costs"
+    },
+    "oos": { "C4-oos": "annual net return > 0 and >= 50% of the in-sample annual return; 2f and 7 reported" },
+    "sealed": { "C6-sealed": "same as OOS, once per parameter set with --unseal; the window ends at the first day of the current month (the archive has complete months only)" }
+  },
+  "disclosures": [
+    "New trial; counts toward the trial total. Designed after AT-01..AT-05 and the account-level check showed no directional strategy beats holding BTC.",
+    "Seen before registering: only data coverage (dates, archive gaps 2022-02-26..28 and 2022-04-01..02 for ~33 perps, ICP 2022-09, TLM 2023-03), not any funding level or return in our data.",
+    "Known from the literature and news, not our data: carry averaged about 7% a year in 2019-24 (gross, BIS), was very high in 2021, weak or negative at times in 2022, and about 3-5% in 2026 with a long negative-funding stretch. In-sample may be dominated by 2021; C1-years and C1-concentration are there for that.",
+    "The funding archive starts 2020-01, so the in-sample window is 2020-2023 (four years), not 2019-2023 like the bar strategies.",
+    "Not modelled: perp liquidation (1x margin; days at >= 1.8x the entry fill are reported), interest on idle stablecoins, transfer costs between spot and futures wallets, exchange failure (a real risk for any carry book).",
+    "If any step fails there is no AT-06B tuned toward the bar."
+  ]
+}

@@ -100,6 +100,10 @@ F1, F5 and F6 beat the placebo (rank ≥ 95), but expectancy is below the +0.10R
   - +8.9%/yr, Sharpe 6.6, max DD 0.7%, beats the placebo (thinly) and BTC; every other gate passed.
   - 11 positions had real pumps of ≥ 1.8× within a week (ETC May 2021 up to 4×, DOGE Oct 2022 2.5×), which would liquidate a 1× isolated short.
   - In-sample carry data is now fully seen. Any further carry trial can only be judged on OOS and sealed.
+- **AT-08** (AT-07 with 3.33% per leg, 2× short margin and a 1.5× daily-close resize trigger; user-approved as the last carry trial, judged on OOS and sealed): **sealed FAIL** (R-0033 to R-0035).
+  - In-sample +5.8%/yr (seen before, not evidence), OOS +3.3%/yr PASS, sealed +0.7%/yr FAIL (12% of in-sample, below the 50% bar).
+  - No liquidations; it beat random-coin carry and BTC at every stage, but the premium has decayed to below a risk-free yield.
+  - **Carry is closed.**
 - **`pnpm backtest leaderboard`** re-runs every pre-registered strategy and ranks by the low end of the 95% CI. Top 4: AT-01 +0.15R, BASE-3 +0.02R, F9 −0.02R, PA-14 −0.03R. Full table in LEADERBOARD.md.
 
 **Pattern across 15 strategies:** the long side keeps beating the short side (F1, F4, F5), and the shorter the timeframe, the worse the costs hit (5m −1.79R, 15m −0.20R, 1h −0.39R).

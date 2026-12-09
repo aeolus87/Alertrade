@@ -688,3 +688,25 @@ Every gate below is a hard pass/fail. Any fail ends AT-06, with no tuned AT-06B.
 - Both are gated more strictly than AT-06 and AT-07: annual > 0 and ≥ 50% of in-sample, no liquidation, positive at 2× costs, above the placebo's 95th percentile, and a Sharpe above the BTC benchmarks.
 
 **If any step fails, carry on this signal is closed (no AT-08B).**
+
+### Result: in-sample pass, out-of-sample pass, **sealed FAIL** (R-0033 to R-0035). Carry on this signal is closed.
+
+| Stage (window) | Annual | Sharpe | Positions | Placebo (strategy vs p95) | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| In-sample 2020–2023, seen before, not evidence | +5.82% | 6.67 | 77 | $2,329 vs $2,247 | PASS-IS (R-0033) |
+| Out-of-sample 2024-01 → 2025-06, run once | +3.30% (57% of IS) | 5.90 | 19 | $468 vs $445 | PASS-OOS (R-0034) |
+| Sealed 2025-06 → 2026-12, run once with `--unseal` | **+0.70% (12% of IS)** | 3.23 | 22 | $105 vs $29 | **FAIL (R-0035)**: below 50% of IS |
+
+- **No liquidation at any stage.** The 2× margin and the 1.5× trigger did what they were for.
+- **Out-of-sample came almost entirely from 2024:** +$454, against +$14 in the first five months of 2025, which had no new entries.
+- **Sealed:**
+  - funding +$161, net +$105 on $10,000 over 18 months;
+  - only 5 of 10 slots used on average, because few coins paid more than 10% a year;
+  - BTC lost money in this window (Sharpe −0.70), so beating it was easy.
+
+**What this says, honestly:**
+
+- **The carry is real but has shrunk to almost nothing.** The account return went from +5.8% (2020–23, mostly 2020–21) to +3.3% (2024) to +0.7% (mid-2025 to 2026). This matches the published decline of funding carry as more capital arbitrages it.
+- **The selection signal still works relative to random coins:** in the sealed window, random-coin carry lost money (median −$31) while the strategy made $105. But the absolute premium is too small to matter.
+- **+0.7% a year is below what idle stablecoins or T-bills pay,** so it is not worth paper trading even as a low-risk sleeve.
+- **Under the pre-registration,** AT-08 is FAIL, and this was the last carry trial on this signal. Carry is closed.

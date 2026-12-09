@@ -389,13 +389,13 @@ export function validateCarry(o: {
         'No perp short liquidated (1× margin)',
         summary.liquidations === 0 ? 'pass' : 'fail',
         { liquidations: summary.liquidations, multiple: mech.liquidationMultiple },
-        `no position-day with the perp high ≥ ${mech.liquidationMultiple}× its last entry or weekly-resize price (gated at every stage)`,
+        `no position-day with the perp high ≥ ${mech.liquidationMultiple}× its last entry or resize price (gated at every stage)`,
         [
           summary.liquidations === 0
             ? 'none'
             : `${summary.liquidations} position-days at or past the liquidation price`,
           mech.resizeWeekly
-            ? `weekly resizes cost ${summary.resizeCosts.toFixed(0)} $ (in the fees)`
+            ? `resizes cost ${summary.resizeCosts.toFixed(0)} $ (in the fees)`
             : 'no resizing',
         ],
       ),

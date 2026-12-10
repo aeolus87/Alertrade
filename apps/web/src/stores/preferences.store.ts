@@ -75,7 +75,6 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       const res = await axiosInstance.get<UserPreferences>(PREFERENCES())
       const server = mergeUserPreferences(res.data)
       if (!isDefaultOnly(local) && isDefaultOnly(server)) {
-        const merged = mergeUserPreferences({ ...server, ...local })
         const updated = await axiosInstance.patch<UserPreferences>(PREFERENCES(), local)
         set({ prefs: mergeUserPreferences(updated.data), source: 'api', loading: false })
         localStorage.removeItem(STORAGE_KEY)

@@ -140,7 +140,7 @@ describe('paperTradePnl', () => {
   })
 
   it('computes unrealized for active long', () => {
-    let plan = evaluatePaperTrade(basePlan(), 109)
+    const plan = evaluatePaperTrade(basePlan(), 109)
     const pnl = paperTradePnl(plan, 112)
     expect(pnl.unrealized).not.toBe(0)
   })

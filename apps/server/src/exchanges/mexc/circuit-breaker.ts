@@ -1,13 +1,11 @@
 const FAILURE_THRESHOLD = 3
 const OPEN_MS = 5 * 60 * 1000
-const HALF_OPEN_PROBE_MS = 30 * 1000
 
 type State = 'closed' | 'open' | 'half-open'
 
 let state: State = 'closed'
 let consecutiveFailures = 0
 let openedAt = 0
-let lastFailureAt = 0
 
 function isBlockStatus(status: number): boolean {
   return status === 403 || status === 429
@@ -44,7 +42,6 @@ export function mexcCircuitRecordSuccess(): void {
 export function mexcCircuitRecordHttpFailure(status: number): void {
   if (!isBlockStatus(status)) return
   consecutiveFailures++
-  lastFailureAt = Date.now()
   if (consecutiveFailures >= FAILURE_THRESHOLD) {
     state = 'open'
     openedAt = Date.now()
@@ -64,7 +61,6 @@ export function resetMexcCircuitBreaker(): void {
   state = 'closed'
   consecutiveFailures = 0
   openedAt = 0
-  lastFailureAt = 0
 }
 
 export function mexcCircuitSnapshot(): {
